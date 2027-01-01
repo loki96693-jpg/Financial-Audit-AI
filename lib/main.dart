@@ -90,12 +90,13 @@ class _AuditHomePageState extends State<AuditHomePage> {
     if (selected == 2) return const _DocumentsPage();
     if (selected == 3) return const _ReportsPage();
     if (selected == 4) return const _SettingsPage();
-    return const _DashboardPage();
+    return _DashboardPage(onStartAudit: () => setState(() => selected = 1));
   }
 }
 
 class _DashboardPage extends StatelessWidget {
-  const _DashboardPage();
+  const _DashboardPage({required this.onStartAudit});
+  final VoidCallback onStartAudit;
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(24), children: [
@@ -118,7 +119,7 @@ class _DashboardPage extends StatelessWidget {
         const SizedBox(height: 8),
         const Text('นำเข้าข้อมูลงบการเงินและบัญชีแยกประเภท จากนั้นระบบจะตรวจสอบสมการบัญชี ความครบถ้วน และรายการผิดปกติ'),
         const SizedBox(height: 16),
-        FilledButton.icon(onPressed: () {}, icon: const Icon(Icons.add), label: const Text('สร้างงานตรวจสอบ')),
+        FilledButton.icon(onPressed: onStartAudit, icon: const Icon(Icons.add), label: const Text('สร้างงานตรวจสอบ')),
       ]))),
       const SizedBox(height: 16),
       const _SectionCard(title: 'ขอบเขตการตรวจสอบที่วางไว้', items: [
