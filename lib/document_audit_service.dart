@@ -99,7 +99,14 @@ class DocumentAuditService {
   DocumentAuditReport _auditXml(String source, String name) {
     try {
       final document = XmlDocument.parse(source);
-      final text = document.descendants.whereType<XmlText>().map((node) => node.value).join('\n');
+      // Preserve each leaf element name with its text value so XML fields
+      // such as <assets>150</assets> become a recognizable financial label.
+      final text = document.descendants
+          .whereType<XmlElement>()
+          .where((element) => element.children.whereType<XmlElement>().isEmpty)
+          .map((element) => '${element.name.local}: ${element.innerText.trim()}')
+          .where((line) => !line.endsWith(':'))
+          .join('\n');
       return _auditText(text, name, 'XML');
     } catch (error) {
       return DocumentAuditReport(fileName: name, format: 'XML', checkedRows: 0,
