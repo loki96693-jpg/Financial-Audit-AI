@@ -1,7 +1,7 @@
 name: financial_audit_ai
-description: Financial Audit AI 2.5 - Android application with in-app update installer.
+description: Financial Audit AI 2.6 - Android application with in-app update installer.
 publish_to: "none"
-version: 2.5.0+6
+version: 2.6.0+7
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -16,6 +16,9 @@ dependencies:
   url_launcher: ^6.3.1
   path_provider: ^2.1.5
   open_filex: ^5.0.0
+  excel: ^4.0.6
+  syncfusion_flutter_pdf: ^28.2.12
+  google_mlkit_text_recognition: ^0.15.0
 
 dev_dependencies:
   flutter_test:

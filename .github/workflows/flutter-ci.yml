@@ -63,13 +63,25 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Add R8 rules for optional ML Kit recognizers
+        run: |
+          mkdir -p android/app
+          cat > android/app/proguard-rules.pro <<'EOF'
+          # The Flutter ML Kit plugin references optional language recognizers.
+          # Keep the Latin recognizer while suppressing absent optional language modules.
+          -dontwarn com.google.mlkit.vision.text.chinese.**
+          -dontwarn com.google.mlkit.vision.text.devanagari.**
+          -dontwarn com.google.mlkit.vision.text.japanese.**
+          -dontwarn com.google.mlkit.vision.text.korean.**
+          EOF
+
       - name: Build Android APK
         run: flutter build apk --release
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.5-no-login-android-apk
+          name: Financial-Audit-AI-2.6-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
