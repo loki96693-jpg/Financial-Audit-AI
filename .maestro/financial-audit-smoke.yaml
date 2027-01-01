@@ -9,4 +9,4 @@ appId: com.financialaudit.financial_audit_ai
 - tapOn: "ตรวจสอบ"
 - assertVisible: "ตรวจสอบงบการเงิน"
 - tapOn: "รายงาน"
-- assertVisible: "รายงาน"
+- assertVisible: "รายงานผลการตรวจสอบ"
