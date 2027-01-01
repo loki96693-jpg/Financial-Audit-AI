@@ -280,6 +280,64 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   final Map<String, String> _csvErrors = {};
   final Map<String, List<AuditResult>> _csvAuditResults = {};
   final Map<String, String> _csvAuditErrors = {};
+  bool _automaticRunning = false;
+  String? _automaticSummary;
+
+  Future<void> _runAutomaticAudit() async {
+    if (_files.isEmpty || _automaticRunning) return;
+    setState(() {
+      _automaticRunning = true;
+      _automaticSummary = null;
+    });
+
+    var csvPassed = 0;
+    var csvFailed = 0;
+    var unsupported = 0;
+    final problems = <String>[];
+
+    for (final file in List<PlatformFile>.from(_files)) {
+      final extension = file.name.split('.').last.toLowerCase();
+      if (extension != 'csv') {
+        unsupported++;
+        problems.add('${file.name}: ยังไม่รองรับการอ่านและตรวจเนื้อหาไฟล์อัตโนมัติ');
+        continue;
+      }
+
+      await _analyzeCsv(file);
+      if (!mounted) return;
+      final parsed = _csvResults[file.name];
+      if (parsed == null) {
+        csvFailed++;
+        problems.add('${file.name}: ${_csvErrors[file.name] ?? 'อ่านไฟล์ไม่สำเร็จ'}');
+        continue;
+      }
+      try {
+        final results = parsed.rows.map(auditCsvStatementRow).toList();
+        _csvAuditResults[file.name] = results;
+        _csvAuditErrors.remove(file.name);
+        if (results.isEmpty) {
+          csvFailed++;
+          problems.add('${file.name}: ไม่พบแถวข้อมูลสำหรับตรวจสอบ');
+        } else {
+          csvPassed += results.where((result) => result.passed).length;
+          csvFailed += results.where((result) => !result.passed).length;
+        }
+      } catch (error) {
+        csvFailed++;
+        _csvAuditResults.remove(file.name);
+        _csvAuditErrors[file.name] = error.toString();
+        problems.add('${file.name}: $error');
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _automaticSummary =
+          'ตรวจสอบแถว CSV ผ่าน ${csvPassed} แถว • พบข้อยกเว้น/อ่านไม่สำเร็จ ${csvFailed} แถว • ไฟล์ชนิดอื่นที่ยังตรวจเนื้อหาไม่ได้ ${unsupported} ไฟล์'
+          '${problems.isEmpty ? '' : '\n\nรายละเอียด:\n${problems.join('\n')}'}';
+      _automaticRunning = false;
+    });
+  }
 
   Future<void> _analyzeCsv(PlatformFile file) async {
     setState(() { _csvErrors.remove(file.name); });
@@ -413,8 +471,27 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         ],
       ])),
     const SizedBox(height: 12),
+    SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: _files.isEmpty || _automaticRunning ? null : _runAutomaticAudit,
+        icon: _automaticRunning
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.playlist_add_check_circle_outlined),
+        label: Text(_automaticRunning ? 'กำลังตรวจสอบเอกสาร...' : 'ตรวจสอบอัตโนมัติทั้งชุด'),
+      ),
+    ),
+    if (_automaticSummary != null)
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(_automaticSummary!),
+        ),
+      ),
+    const SizedBox(height: 12),
     const _SectionCard(title: 'สถานะความสามารถ', items: [
       'นำเข้าและแสดงรายการไฟล์จากอุปกรณ์: พร้อมใช้งาน',
+      'ปุ่มตรวจสอบอัตโนมัติ: ประมวลผล CSV ที่รองรับในครั้งเดียว และแจ้งไฟล์ที่ยังไม่รองรับ',
       'อ่าน CSV และกระทบยอดสมการบัญชี 4 รายการ: ทดลองใช้งานได้',
       'อ่าน PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
       'ดึงเลขหน้า บรรทัด และยอดเงินอัตโนมัติ: ยังไม่เปิดใช้งาน',
