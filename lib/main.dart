@@ -9,7 +9,6 @@ import 'csv_audit_adapter.dart';
 import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -559,7 +558,7 @@ class _SettingsPageState extends State<_SettingsPage> {
       setState(() {
         _currentVersion = info.version;
         _latestVersion = tag;
-        _downloadUrl = apkUrl;
+        _downloadUrl = hasUpdate ? apkUrl : null;
         _releaseNotes = releaseNotes.isEmpty ? (releaseUrl ?? '') : releaseNotes;
         _message = hasUpdate
             ? (apkUrl == null ? 'พบเวอร์ชันใหม่ แต่ยังไม่มีไฟล์ APK ให้ดาวน์โหลด' : 'มีเวอร์ชันใหม่พร้อมดาวน์โหลด')
