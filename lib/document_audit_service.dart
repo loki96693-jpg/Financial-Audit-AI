@@ -61,14 +61,14 @@ class DocumentAuditService {
         final result = auditCsvStatementRow(row);
         checked++;
         for (final finding in result.findings) {
-          findings.add('แถว \${row.sourceRow}: \${finding.title} — \${finding.detail}');
+          findings.add('แถว ${row.sourceRow}: ${finding.title} — ${finding.detail}');
         }
       } catch (error) {
         messages.add(error.toString());
       }
     }
     if (parsed.unmappedHeaders.isNotEmpty) {
-      messages.add('ข้ามคอลัมน์ที่ไม่รู้จัก: \${parsed.unmappedHeaders.join(', ')}');
+      messages.add('ข้ามคอลัมน์ที่ไม่รู้จัก: ${parsed.unmappedHeaders.join(', ')}');
     }
     if (parsed.rows.isEmpty) messages.add('ไม่พบแถวข้อมูล');
     return DocumentAuditReport(fileName: name, format: 'CSV', checkedRows: checked,
@@ -97,24 +97,24 @@ class DocumentAuditService {
             final result = auditCsvStatementRow(row);
             checked++;
             for (final finding in result.findings) {
-              findings.add('\${sheet.sheetName} แถว \${row.sourceRow}: \${finding.title} — \${finding.detail}');
+              findings.add('${sheet.sheetName} แถว ${row.sourceRow}: ${finding.title} — ${finding.detail}');
             }
           } catch (error) {
-            messages.add('\${sheet.sheetName}: $error');
+            messages.add('${sheet.sheetName}: $error');
           }
         }
         if (parsed.unmappedHeaders.isNotEmpty) {
-          messages.add('\${sheet.sheetName}: ข้ามคอลัมน์ \${parsed.unmappedHeaders.join(', ')}');
+          messages.add('${sheet.sheetName}: ข้ามคอลัมน์ ${parsed.unmappedHeaders.join(', ')}');
         }
       } catch (error) {
-        messages.add('\${sheet.sheetName}: $error');
+        messages.add('${sheet.sheetName}: $error');
       }
     }
     return DocumentAuditReport(fileName: name, format: 'Excel', checkedRows: checked,
       findings: findings, messages: messages);
   }
 
-  String _csvCell(String value) => '"\${value.replaceAll('"', '""')}"';
+  String _csvCell(String value) => '"${value.replaceAll('"', '""')}"';
 
   DocumentAuditReport _auditPdf(List<int> bytes, String name) {
     final document = PdfDocument(inputBytes: bytes);
@@ -122,7 +122,7 @@ class DocumentAuditService {
       final extracted = <String, double>{};
       final messages = <String>[];
       for (var i = 0; i < document.pages.count; i++) {
-        _extractLabeledAmounts(document.pages[i].extractText(), extracted, messages, 'หน้า \${i + 1}');
+        _extractLabeledAmounts(document.pages[i].extractText(), extracted, messages, 'หน้า ${i + 1}');
       }
       return _auditExtracted(name, 'PDF', extracted, messages);
     } finally {
@@ -168,7 +168,7 @@ class DocumentAuditService {
         if (!entry.value.any((label) => normalized.contains(label.toLowerCase()))) continue;
         final matches = amountPattern.allMatches(line).toList();
         if (matches.isEmpty) {
-          messages.add('$location: พบหัวข้อ \${entry.key} แต่ไม่พบจำนวนเงินในบรรทัด');
+          messages.add('$location: พบหัวข้อ ${entry.key} แต่ไม่พบจำนวนเงินในบรรทัด');
           break;
         }
         final raw = matches.last.group(0)!.replaceAll(',', '');
@@ -186,13 +186,13 @@ class DocumentAuditService {
       Map<String, double> values, List<String> messages) {
     final missing = csvAuditRequiredFields.where((field) => !values.containsKey(field)).toList();
     if (missing.isNotEmpty) {
-      messages.add('ข้อมูลที่ดึงได้ไม่ครบสำหรับการกระทบยอด: \${missing.join(', ')}');
+      messages.add('ข้อมูลที่ดึงได้ไม่ครบสำหรับการกระทบยอด: ${missing.join(', ')}');
       return DocumentAuditReport(fileName: name, format: format, checkedRows: 0,
         findings: const [], messages: messages);
     }
     final result = auditCsvStatementRow(CsvStatementRow(sourceRow: 1, values: values));
     return DocumentAuditReport(fileName: name, format: format, checkedRows: 1,
-      findings: result.findings.map((finding) => '\${finding.title} — \${finding.detail}').toList(),
+      findings: result.findings.map((finding) => '${finding.title} — ${finding.detail}').toList(),
       messages: messages);
   }
 }
