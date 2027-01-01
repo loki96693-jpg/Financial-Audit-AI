@@ -1,7 +1,7 @@
 name: React Web CI
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths: ['web-react/**', '.github/workflows/react-web-ci.yml']
   pull_request:
     branches: [main]
@@ -21,4 +21,5 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: npm run test\n      - run: npm run build
+      - run: npm run test
+      - run: npm run build
