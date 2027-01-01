@@ -66,6 +66,30 @@ const requiredFinancialDocuments = <String>[
 ];
 
 AuditResult runFinancialAudit(FinancialAuditInput input) {
+  if (!input.tolerance.isFinite || input.tolerance < 0) {
+    throw ArgumentError.value(input.tolerance, 'tolerance', 'ต้องเป็นค่าจำกัดและไม่ติดลบ');
+  }
+
+  final amounts = <String, double>{
+    'assets': input.assets,
+    'liabilities': input.liabilities,
+    'equity': input.equity,
+    'revenue': input.revenue,
+    'expenses': input.expenses,
+    'netIncome': input.netIncome,
+    'openingCash': input.openingCash,
+    'netCashMovement': input.netCashMovement,
+    'closingCash': input.closingCash,
+    'openingEquity': input.openingEquity,
+    'equityMovements': input.equityMovements,
+    'closingEquity': input.closingEquity,
+  };
+  for (final entry in amounts.entries) {
+    if (!entry.value.isFinite) {
+      throw ArgumentError.value(entry.value, entry.key, 'ยอดเงินต้องเป็นตัวเลขจำกัด');
+    }
+  }
+
   final findings = <AuditFinding>[];
 
   void compare(String code, String title, String detail, double expected, double actual) {
