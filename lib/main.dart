@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'audit_engine.dart';
 import 'version_utils.dart';
 import 'package:http/http.dart' as http;
@@ -16,7 +17,7 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.2',
+      title: 'Financial Audit AI 2.3',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -262,10 +263,102 @@ class _AuditPageState extends State<_AuditPage> {
     ],
   ]);
 }
-class _DocumentsPage extends StatelessWidget {
+class _DocumentsPage extends StatefulWidget {
   const _DocumentsPage();
   @override
-  Widget build(BuildContext context) => const _SimplePage(icon: Icons.folder_open_outlined, title: 'คลังเอกสาร', description: 'เตรียมรองรับการนำเข้าไฟล์ PDF, XLSX, CSV และภาพเอกสาร', bullets: ['จัดเก็บไฟล์ตามรอบบัญชีและกิจการ', 'ติดตามสถานะการอ่านและดึงข้อมูล', 'เก็บเลขหน้าและตำแหน่งบรรทัดเพื่ออ้างอิง']);
+  State<_DocumentsPage> createState() => _DocumentsPageState();
+}
+
+class _DocumentsPageState extends State<_DocumentsPage> {
+  final List<PlatformFile> _files = <PlatformFile>[];
+  bool _picking = false;
+  String? _error;
+
+  Future<void> _pickDocuments() async {
+    setState(() { _picking = true; _error = null; });
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png'],
+        allowMultiple: true,
+        withData: false,
+      );
+      if (result != null && mounted) {
+        setState(() {
+          for (final file in result.files) {
+            if (!_files.any((existing) => existing.name == file.name && existing.size == file.size)) {
+              _files.add(file);
+            }
+          }
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = 'เลือกไฟล์ไม่สำเร็จ: $error');
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  String _sizeLabel(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  IconData _fileIcon(String name) {
+    final ext = name.split('.').last.toLowerCase();
+    if (ext == 'pdf') return Icons.picture_as_pdf_outlined;
+    if (['xlsx', 'xls', 'csv'].contains(ext)) return Icons.table_chart_outlined;
+    return Icons.image_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('คลังเอกสาร', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+    const SizedBox(height: 8),
+    const Text('นำเข้าไฟล์ต้นฉบับเพื่อเตรียมจัดชุดเอกสารตรวจสอบ รองรับ PDF, Excel, CSV และภาพ JPG/PNG'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.drive_folder_upload_outlined, size: 42),
+      const SizedBox(height: 8),
+      Text('เพิ่มเอกสารงบการเงิน', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      const Text('เลือกได้หลายไฟล์จากอุปกรณ์ ระบบจะแสดงชื่อและขนาดไฟล์ในรายการนี้'),
+      const SizedBox(height: 14),
+      SizedBox(width: double.infinity, child: FilledButton.icon(
+        onPressed: _picking ? null : _pickDocuments,
+        icon: _picking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+        label: Text(_picking ? 'กำลังเปิดตัวเลือกไฟล์...' : 'เลือกไฟล์เอกสาร'),
+      )),
+      if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+    ]))),
+    const SizedBox(height: 14),
+    Row(children: [
+      Expanded(child: Text('ไฟล์ที่เลือก (${_files.length})', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold))),
+      if (_files.isNotEmpty) TextButton.icon(onPressed: () => setState(_files.clear), icon: const Icon(Icons.delete_outline), label: const Text('ล้างรายการ')),
+    ]),
+    if (_files.isEmpty)
+      const Card(child: Padding(padding: EdgeInsets.all(24), child: Center(child: Text('ยังไม่มีเอกสาร กรุณาเลือกไฟล์เพื่อเริ่มต้น'))))
+    else
+      Card(child: Column(children: [
+        for (var i = 0; i < _files.length; i++) ...[
+          ListTile(
+            leading: Icon(_fileIcon(_files[i].name)),
+            title: Text(_files[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${_sizeLabel(_files[i].size)} • รอการประมวลผล'),
+            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() => _files.removeAt(i))),
+          ),
+          if (i != _files.length - 1) const Divider(height: 1),
+        ],
+      ])),
+    const SizedBox(height: 12),
+    const _SectionCard(title: 'สถานะความสามารถ', items: [
+      'นำเข้าและแสดงรายการไฟล์จากอุปกรณ์: พร้อมใช้งาน',
+      'อ่านเนื้อหา PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
+      'ดึงเลขหน้า บรรทัด และยอดเงินอัตโนมัติ: ยังไม่เปิดใช้งาน',
+      'ไฟล์ที่เลือกยังไม่ถูกอัปโหลดหรือบันทึกถาวร',
+    ]),
+  ]);
 }
 class _ReportsPage extends StatelessWidget {
   const _ReportsPage();
