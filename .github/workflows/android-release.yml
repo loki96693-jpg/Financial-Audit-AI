@@ -39,6 +39,13 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           flutter test
+      - name: Verify release tag matches app version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          APP_VERSION=$(sed -n 's/^version: *//p' pubspec.yaml | cut -d+ -f1)
+          TAG_VERSION=${RELEASE_TAG#v}
+          test "$APP_VERSION" = "$TAG_VERSION" || { echo "Tag $TAG_VERSION does not match app version $APP_VERSION"; exit 1; }
       - name: Build release APK
         run: flutter build apk --release
       - name: Publish APK to GitHub Release
