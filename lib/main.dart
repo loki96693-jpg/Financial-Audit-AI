@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'audit_engine.dart';
+import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,7 +16,7 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.1',
+      title: 'Financial Audit AI 2.2',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -50,7 +51,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Financial Audit AI 2.1',
+              'Financial Audit AI 2.2',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -284,6 +285,7 @@ class _SettingsPageState extends State<_SettingsPage> {
   String? _downloadUrl;
   String? _latestVersion;
   String? _currentVersion;
+  String? _releaseNotes;
 
   Future<void> _checkForUpdate() async {
     setState(() {
@@ -291,6 +293,7 @@ class _SettingsPageState extends State<_SettingsPage> {
       _message = null;
       _downloadUrl = null;
       _latestVersion = null;
+      _releaseNotes = null;
     });
     try {
       final info = await PackageInfo.fromPlatform();
@@ -302,7 +305,9 @@ class _SettingsPageState extends State<_SettingsPage> {
         throw Exception('GitHub ตอบกลับ HTTP ${response.statusCode}');
       }
       final release = jsonDecode(response.body) as Map<String, dynamic>;
-      final tag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
+      final tag = (release['tag_name'] as String? ?? '').trim();
+      final releaseUrl = release['html_url'] as String?;
+      final releaseNotes = (release['body'] as String? ?? '').trim();
       final assets = (release['assets'] as List<dynamic>? ?? const []);
       String? apkUrl;
       for (final item in assets) {
@@ -314,12 +319,13 @@ class _SettingsPageState extends State<_SettingsPage> {
           }
         }
       }
-      final hasUpdate = tag.isNotEmpty && _compareVersions(tag, info.version) > 0;
+      final hasUpdate = tag.isNotEmpty && compareAppVersions(tag, info.version) > 0;
       if (!mounted) return;
       setState(() {
         _currentVersion = info.version;
         _latestVersion = tag;
         _downloadUrl = apkUrl;
+        _releaseNotes = releaseNotes.isEmpty ? (releaseUrl ?? '') : releaseNotes;
         _message = hasUpdate
             ? (apkUrl == null ? 'พบเวอร์ชันใหม่ แต่ยังไม่มีไฟล์ APK ให้ดาวน์โหลด' : 'มีเวอร์ชันใหม่พร้อมดาวน์โหลด')
             : 'คุณใช้เวอร์ชันล่าสุดแล้ว';
@@ -331,17 +337,6 @@ class _SettingsPageState extends State<_SettingsPage> {
     }
   }
 
-  int _compareVersions(String a, String b) {
-    final left = a.split('.').map((part) => int.tryParse(part) ?? 0).toList();
-    final right = b.split('.').map((part) => int.tryParse(part) ?? 0).toList();
-    final length = left.length > right.length ? left.length : right.length;
-    for (var i = 0; i < length; i++) {
-      final x = i < left.length ? left[i] : 0;
-      final y = i < right.length ? right[i] : 0;
-      if (x != y) return x.compareTo(y);
-    }
-    return 0;
-  }
 
   Future<void> _downloadUpdate() async {
     final value = _downloadUrl;
@@ -379,6 +374,11 @@ class _SettingsPageState extends State<_SettingsPage> {
               const SizedBox(height: 12),
               if (_currentVersion != null) Text('เวอร์ชันที่ติดตั้ง: $_currentVersion'),
               if (_latestVersion != null) Text('เวอร์ชันล่าสุด: $_latestVersion'),
+              if (_releaseNotes != null && _releaseNotes!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text('รายละเอียดรุ่นใหม่', style: TextStyle(fontWeight: FontWeight.w600)),
+                Text(_releaseNotes!, maxLines: 8, overflow: TextOverflow.ellipsis),
+              ],
               if (_message != null) Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: Text(_message!, style: TextStyle(color: _downloadUrl == null ? Theme.of(context).colorScheme.onSurface : Colors.green.shade700)),
