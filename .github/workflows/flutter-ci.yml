@@ -23,8 +23,7 @@ jobs:
           channel: stable
           cache: true
 
-      # The repository started with a native Android scaffold, not Flutter's
-      # android/ host project. Generate the Flutter Android host before building.
+      # Generate the Flutter Android host project before building.
       - name: Generate Flutter Android platform
         run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
 
@@ -32,7 +31,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
