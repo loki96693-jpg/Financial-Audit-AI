@@ -3,7 +3,7 @@ import 'package:financial_audit_ai/csv_audit_adapter.dart';
 import 'package:financial_audit_ai/csv_statement_parser.dart';
 
 void main() {
-  const parser = CsvFinancialStatementParser();
+  final parser = CsvFinancialStatementParser();
 
   test('runs four reconciliations for a complete CSV row', () {
     final parsed = parser.parse(
