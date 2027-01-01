@@ -72,6 +72,15 @@ jobs:
         run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
       - name: Install dependencies
         run: flutter pub get
+      - name: Reclaim runner disk space for Android emulator
+        run: |
+          echo "Disk space before cleanup:"
+          df -h /
+          # These preinstalled toolchains are not used by the Flutter Android test.
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/local/share/powershell
+          echo "Disk space after cleanup:"
+          df -h /
+
       - name: Enable KVM for Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
