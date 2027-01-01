@@ -20,4 +20,5 @@ export function App() {
   </div>;
 }
 function Metric({icon,label,value,hint}:{icon:React.ReactNode,label:string,value:string,hint:string}) { return <article className="metric"><div className="metric-icon">{icon}</div><span>{label}</span><b>{value}</b><small>{hint}</small></article>; }
-const rootElement = document.getElementById('root');\nif (rootElement) ReactDOM.createRoot(rootElement).render(<React.StrictMode><App/></React.StrictMode>);
+const rootElement = document.getElementById('root');
+if (rootElement) ReactDOM.createRoot(rootElement).render(<React.StrictMode><App/></React.StrictMode>);
