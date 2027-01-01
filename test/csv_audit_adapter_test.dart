@@ -17,7 +17,7 @@ void main() {
 
   test('reports accounting mismatches from CSV values', () {
     final parsed = parser.parse(
-      'assets,liabilities,equity,revenue,expenses,netIncome,openingCash,netCashMovement,closingCash,openingEquity,equityMovements,closingEquity\n'
+      'assets,liabilities,equity,revenue,expenses,net income,opening cash,net cash movement,closing cash,opening equity,equity movements,closing equity\n'
       '151,50,100,200,100,99,20,5,26,80,20,101',
     );
     final result = auditCsvStatementRow(parsed.rows.single);
