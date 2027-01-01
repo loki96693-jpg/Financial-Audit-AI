@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('คลังเอกสาร'), findsOneWidget);
     expect(find.text('เลือกไฟล์เอกสาร'), findsOneWidget);
-    expect(find.textContaining('PDF, Excel, CSV'), findsOneWidget);
+    expect(find.textContaining('รองรับ PDF, Excel .xlsx, CSV และภาพ JPG/PNG'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
