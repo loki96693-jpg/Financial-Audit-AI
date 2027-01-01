@@ -102,4 +102,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('document intake and automatic audit are separate sections', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    await tester.tap(find.text('เอกสาร'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('เลือกไฟล์เอกสาร'), findsOneWidget);
+    await tester.tap(find.text('ตรวจอัตโนมัติ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ตรวจสอบอัตโนมัติทั้งชุด'), findsOneWidget);
+    expect(find.text('เลือกไฟล์เอกสาร'), findsNothing);
+    expect(find.textContaining('ส่วนนี้ใช้ประมวลผลไฟล์ที่เลือกไว้'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
