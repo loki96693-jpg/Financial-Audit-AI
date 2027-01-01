@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:financial_audit_ai/csv_statement_parser.dart';
 
 void main() {
-  const parser = CsvFinancialStatementParser();
+  final parser = CsvFinancialStatementParser();
 
   test('parses Thai and English financial headers and comma-formatted amounts', () {
     final result = parser.parse(
