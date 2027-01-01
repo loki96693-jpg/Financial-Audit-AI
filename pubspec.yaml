@@ -1,7 +1,7 @@
-name: cloud_web_mobile_starter
-description: Free-first Flutter starter for web and Android.
+name: financial_audit_ai
+description: Financial Audit AI 2.0 - Flutter client for Android and desktop.
 publish_to: "none"
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
