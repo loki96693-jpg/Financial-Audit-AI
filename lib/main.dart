@@ -44,8 +44,28 @@ class _AuditHomePageState extends State<AuditHomePage> {
     final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(children: [Icon(Icons.account_balance_outlined), SizedBox(width: 10), Text('Financial Audit AI 2.0', style: TextStyle(fontWeight: FontWeight.w700))]),
-        actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Chip(avatar: const Icon(Icons.shield_outlined, size: 16), label: const Text('Local Demo')))],
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.account_balance_outlined),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              'Financial Audit AI 2.0',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ]),
+        actions: [
+          if (MediaQuery.sizeOf(context).width >= 520)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: Chip(
+                avatar: Icon(Icons.shield_outlined, size: 16),
+                label: Text('Local Demo'),
+              ),
+            ),
+        ],
       ),
       body: Row(children: [
         if (wide) NavigationRail(
