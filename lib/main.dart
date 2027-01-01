@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'audit_engine.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -162,10 +163,102 @@ class _SectionCard extends StatelessWidget {
   ])));
 }
 
-class _AuditPage extends StatelessWidget {
+class _AuditPage extends StatefulWidget {
   const _AuditPage();
   @override
-  Widget build(BuildContext context) => const _SimplePage(icon: Icons.fact_check_outlined, title: 'ตรวจสอบงบการเงิน', description: 'ขั้นตอนถัดไปจะเชื่อมต่อ Audit API เพื่อทดสอบสมการบัญชีและกฎตรวจสอบของงบทั้งชุด', bullets: ['ตรวจสอบความสมดุลของงบแสดงฐานะการเงิน', 'ตรวจสอบกำไรสุทธิและการเชื่อมโยงระหว่างงบ', 'ตรวจสอบงบกระแสเงินสดและส่วนของเจ้าของ', 'ติดตามข้อยกเว้นพร้อมที่มาของข้อมูล']);
+  State<_AuditPage> createState() => _AuditPageState();
+}
+
+class _AuditPageState extends State<_AuditPage> {
+  final _formKey = GlobalKey<FormState>();
+  final Map<String, TextEditingController> _controllers = {
+    for (final key in _fieldLabels.keys) key: TextEditingController(text: '0'),
+  };
+  final Set<String> _documents = <String>{};
+  AuditResult? _result;
+
+  static const _fieldLabels = <String, String>{
+    'assets': 'สินทรัพย์รวม',
+    'liabilities': 'หนี้สินรวม',
+    'equity': 'ส่วนของเจ้าของ',
+    'revenue': 'รายได้รวม',
+    'expenses': 'ค่าใช้จ่ายรวม',
+    'netIncome': 'กำไร (ขาดทุน) สุทธิ',
+    'openingCash': 'เงินสดต้นงวด',
+    'netCashMovement': 'กระแสเงินสดสุทธิ',
+    'closingCash': 'เงินสดปลายงวด',
+    'openingEquity': 'ส่วนของเจ้าของต้นงวด',
+    'equityMovements': 'รายการเคลื่อนไหวสุทธิ',
+    'closingEquity': 'ส่วนของเจ้าของปลายงวด',
+  };
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) { controller.dispose(); }
+    super.dispose();
+  }
+
+  void _runAudit() {
+    if (!_formKey.currentState!.validate()) return;
+    double value(String key) => double.parse(_controllers[key]!.text.trim());
+    setState(() {
+      _result = runFinancialAudit(FinancialAuditInput(
+        assets: value('assets'), liabilities: value('liabilities'), equity: value('equity'),
+        revenue: value('revenue'), expenses: value('expenses'), netIncome: value('netIncome'),
+        openingCash: value('openingCash'), netCashMovement: value('netCashMovement'), closingCash: value('closingCash'),
+        openingEquity: value('openingEquity'), equityMovements: value('equityMovements'), closingEquity: value('closingEquity'),
+        documentsReceived: _documents,
+      ));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+    Text('ตรวจสอบงบการเงิน', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+    const SizedBox(height: 6),
+    const Text('กรอกยอดจากงบการเงินจริง ระบบตรวจสอบสมการพื้นฐานบนอุปกรณ์โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต'),
+    const SizedBox(height: 18),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('ความครบถ้วนของเอกสาร', style: Theme.of(context).textTheme.titleMedium),
+      for (final document in requiredFinancialDocuments)
+        CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: _documents.contains(document), title: Text(document),
+          controlAffinity: ListTileControlAffinity.leading,
+          onChanged: (checked) => setState(() { if (checked == true) { _documents.add(document); } else { _documents.remove(document); } })),
+    ]))),
+    const SizedBox(height: 12),
+    Form(key: _formKey, child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('ตัวเลขจากงบการเงิน', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 12),
+      LayoutBuilder(builder: (context, constraints) {
+        final width = constraints.maxWidth > 680 ? (constraints.maxWidth - 16) / 2 : constraints.maxWidth;
+        return Wrap(spacing: 16, runSpacing: 12, children: [
+          for (final entry in _fieldLabels.entries)
+            SizedBox(width: width, child: TextFormField(controller: _controllers[entry.key],
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: InputDecoration(labelText: entry.value, border: const OutlineInputBorder()),
+              validator: (text) { final number = double.tryParse((text ?? '').trim());
+                if (number == null || !number.isFinite) return 'กรุณากรอกตัวเลขที่ถูกต้อง'; return null; })),
+        ]);
+      }),
+      const SizedBox(height: 16),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _runAudit, icon: const Icon(Icons.fact_check_outlined), label: const Text('เริ่มตรวจสอบ'))),
+    ])))),
+    if (_result != null) ...[
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(_result!.passed ? Icons.check_circle : Icons.warning_amber_rounded, color: _result!.passed ? Colors.green : Colors.orange),
+          const SizedBox(width: 8), Expanded(child: Text(_result!.passed ? 'ไม่พบข้อผิดพลาดตามกฎที่ตรวจ' : 'ต้องตรวจสอบเพิ่มเติม ' + _result!.findings.length.toString() + ' รายการ',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)))]),
+        Text('ดำเนินการตรวจสอบ ' + _result!.checksPerformed.toString() + ' รายการ'),
+        const Divider(height: 24),
+        for (final finding in _result!.findings)
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.error_outline, color: Colors.deepOrange),
+            title: Text(finding.title),
+            subtitle: Text(finding.detail + (finding.expected == null ? '' : '\nค่าที่ควรเป็น: ' + finding.expected.toString() + ' | ค่าที่พบ: ' + finding.actual.toString()) + '\nรหัส: ' + finding.code)),
+        const Text('ข้อจำกัด: ตรวจสอบสมการพื้นฐานจากตัวเลขที่ผู้ใช้กรอก ไม่ใช่การตรวจเอกสารต้นฉบับหรือความเห็นผู้สอบบัญชี'),
+      ]))),
+    ],
+  ]);
 }
 class _DocumentsPage extends StatelessWidget {
   const _DocumentsPage();
