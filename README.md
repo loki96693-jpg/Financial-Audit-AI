@@ -1,67 +1,52 @@
-# Financial Audit AI 2.0
+# Financial Audit AI 2.0 — Android APK
 
-Free-first, open-source financial audit platform for Android, Web and Windows.
+Financial Audit AI is now focused on the Android APK only. The website build and React web CI have been retired.
 
-## Repository layout
+## Android app
 
-- `lib/` — Flutter client for Android and desktop
-- `web-react/` — React + Vite web client
-- `backend/` — FastAPI audit API and deterministic rule engine
-- `.github/workflows/` — Flutter, backend and React build/test workflows
-- `docs/` — architecture and open-source license register
+- Flutter-based Android application
+- No login screen
+- APK build and automated tests run in GitHub Actions
+- In-app **ตรวจสอบอัปเดต** checks the latest GitHub Release
+- When a newer APK is published, the app opens its download page so the user can download and install the update
 
-## Current implementation
-
-- Responsive Flutter dashboard shell
-- React web dashboard with API health status
-- FastAPI health endpoint
-- Financial statement consistency rules: balance sheet, income statement, cash flow and changes in equity
-- Ledger debit/credit balancing and duplicate transaction reference detection
-- Required financial statement completeness check
-- CSV preview endpoint (10 MB limit)
-- Automated backend tests and CI workflow
-
-## Run the API
-
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-API docs: http://localhost:8000/docs
-
-## Run the web client
-
-```bash
-cd web-react
-npm install
-npm run dev
-```
-
-Set `VITE_API_BASE_URL` to the deployed API URL when it is not running on localhost.
-
-## Run the Flutter client
+## Build locally
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run
 flutter build apk --release
 ```
 
-## Build artifacts
+APK output:
 
-GitHub Actions builds Flutter Web/APK, tests the FastAPI backend and builds the React client. Open the repository's Actions tab and download artifacts from a successful workflow run.
+`build/app/outputs/flutter-apk/app-release.apk`
 
-## Important status
+## Automated APK build
 
-This is the first development milestone, not a production-ready audit platform. PDF/XLSX extraction, image OCR, database persistence, authentication, cross-document evidence mapping, Windows packaging, AI-assisted Q&A and signed release builds remain planned work. The current audit engine validates supplied structured values; it does not independently read or certify source financial statements.
+Open the [Android APK CI workflow](../../actions/workflows/flutter-ci.yml). Download the APK artifact from a successful run.
+
+## Publish an update
+
+1. Update the `version:` value in `pubspec.yaml` (for example, `2.0.1+2`).
+2. Commit the change to the release branch.
+3. Create and push a version tag matching the app version, for example:
+
+```bash
+git tag v2.0.1
+git push origin v2.0.1
+```
+
+4. GitHub Actions builds the release APK and attaches it to GitHub Releases.
+5. In the installed app, open Settings and tap **ตรวจสอบอัปเดต**.
+
+The update checker compares the installed app version with the latest GitHub Release and looks for an APK asset. The app does not silently install updates: Android requires the user to approve installation. Depending on Android settings, the user may need to allow installing unknown apps for the browser or file manager used to open the APK.
+
+## Backend and audit engine
+
+The repository retains the FastAPI audit engine and its automated tests as supporting components for future Android integration. The current Flutter screens are still an early milestone; not all document import, OCR, audit, and report functions are connected to the backend yet.
 
 ## License
 
-Original project code is licensed under MIT. Third-party packages and any future integrated repositories retain their own licenses. See [docs/OPEN_SOURCE_LICENSES.md](docs/OPEN_SOURCE_LICENSES.md).
+Original project code is licensed under MIT. Third-party packages and future integrated repositories retain their own licenses. See [docs/OPEN_SOURCE_LICENSES.md](docs/OPEN_SOURCE_LICENSES.md).
