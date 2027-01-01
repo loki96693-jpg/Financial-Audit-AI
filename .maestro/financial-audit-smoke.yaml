@@ -1,0 +1,12 @@
+appId: com.financialaudit.financial_audit_ai
+---
+- launchApp:
+    clearState: true
+- assertVisible: "ศูนย์ควบคุมการตรวจสอบ"
+- tapOn: "เอกสาร"
+- assertVisible: "คลังเอกสาร"
+- assertVisible: "เลือกไฟล์เอกสาร"
+- tapOn: "ตรวจสอบ"
+- assertVisible: "ตรวจสอบงบการเงิน"
+- tapOn: "รายงาน"
+- assertVisible: "รายงาน"
