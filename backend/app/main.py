@@ -24,34 +24,34 @@ app.add_middleware(
 
 
 class AmountPair(BaseModel):
-    assets: float = Field(ge=0)
-    liabilities: float = Field(ge=0)
-    equity: float
+    assets: float = Field(ge=0, allow_inf_nan=False)
+    liabilities: float = Field(ge=0, allow_inf_nan=False)
+    equity: float = Field(allow_inf_nan=False)
 
 
 class IncomeStatement(BaseModel):
-    revenue: float
-    expenses: float
-    net_income: float
+    revenue: float = Field(allow_inf_nan=False)
+    expenses: float = Field(allow_inf_nan=False)
+    net_income: float = Field(allow_inf_nan=False)
 
 
 class CashFlowStatement(BaseModel):
-    opening_cash: float
-    net_change: float
-    closing_cash: float
+    opening_cash: float = Field(allow_inf_nan=False)
+    net_change: float = Field(allow_inf_nan=False)
+    closing_cash: float = Field(allow_inf_nan=False)
 
 
 class EquityStatement(BaseModel):
-    opening_equity: float
-    movements: float
-    closing_equity: float
+    opening_equity: float = Field(allow_inf_nan=False)
+    movements: float = Field(allow_inf_nan=False)
+    closing_equity: float = Field(allow_inf_nan=False)
 
 
 class LedgerEntry(BaseModel):
     transaction_id: str = Field(min_length=1)
     account: str = Field(min_length=1)
-    debit: float = Field(default=0, ge=0)
-    credit: float = Field(default=0, ge=0)
+    debit: float = Field(default=0, ge=0, allow_inf_nan=False)
+    credit: float = Field(default=0, ge=0, allow_inf_nan=False)
     page: int | None = Field(default=None, ge=1)
     line: int | None = Field(default=None, ge=1)
 
@@ -65,7 +65,7 @@ class AuditRequest(BaseModel):
     changes_in_equity: EquityStatement | None = None
     documents_received: list[str] = Field(default_factory=list)
     ledger_entries: list[LedgerEntry] = Field(default_factory=list)
-    tolerance: float = Field(default=0.01, ge=0, le=1000)
+    tolerance: float = Field(default=0.01, ge=0, le=1000, allow_inf_nan=False)
 
 
 class Finding(BaseModel):
