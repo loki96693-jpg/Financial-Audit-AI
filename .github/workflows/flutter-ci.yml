@@ -53,7 +53,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.0-no-login-android-apk
+          name: Financial-Audit-AI-2.3-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
