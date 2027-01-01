@@ -31,7 +31,7 @@ void main() {
     await tester.tap(find.text('ตรวจสอบ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('ขั้นตอนถัดไปจะเชื่อมต่อ Audit API เพื่อทดสอบสมการบัญชีและกฎตรวจสอบของงบทั้งชุด'), findsOneWidget);
+    expect(find.text('กรอกยอดจากงบการเงินจริง ระบบตรวจสอบสมการพื้นฐานบนอุปกรณ์โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
