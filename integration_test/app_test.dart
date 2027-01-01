@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(const FinancialAuditApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Financial Audit AI 2.3'), findsOneWidget);
+    expect(find.text('Financial Audit AI 2.4'), findsOneWidget);
     expect(find.text('ศูนย์ควบคุมการตรวจสอบ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
