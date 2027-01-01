@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() => runApp(const FinancialAuditApp());
 
@@ -152,10 +157,152 @@ class _ReportsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const _SimplePage(icon: Icons.assessment_outlined, title: 'รายงานผลการตรวจสอบ', description: 'รายงานจะสรุปข้อยกเว้นและหลักฐานที่ตรวจสอบย้อนกลับได้', bullets: ['ระดับความเสี่ยงและประเภทข้อผิดพลาด', 'หน้าเอกสาร บรรทัด และจำนวนเงิน', 'ส่งออก PDF และ Excel ในระยะถัดไป']);
 }
-class _SettingsPage extends StatelessWidget {
+class _SettingsPage extends StatefulWidget {
   const _SettingsPage();
   @override
-  Widget build(BuildContext context) => const _SimplePage(icon: Icons.settings_outlined, title: 'ตั้งค่าระบบ', description: 'การตั้งค่าการเชื่อมต่อและนโยบายความปลอดภัย', bullets: ['กำหนด URL ของ Backend API', 'กำหนดสิทธิ์ผู้ใช้งานและบทบาท', 'จัดการนโยบายเก็บรักษาเอกสาร']);
+  State<_SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<_SettingsPage> {
+  static const _releaseApi = 'https://api.github.com/repos/loki96693-jpg/Financial-Audit-AI/releases/latest';
+  bool _checking = false;
+  String? _message;
+  String? _downloadUrl;
+  String? _latestVersion;
+  String? _currentVersion;
+
+  Future<void> _checkForUpdate() async {
+    setState(() {
+      _checking = true;
+      _message = null;
+      _downloadUrl = null;
+      _latestVersion = null;
+    });
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final response = await http.get(
+        Uri.parse(_releaseApi),
+        headers: {'Accept': 'application/vnd.github+json'},
+      ).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) {
+        throw Exception('GitHub ตอบกลับ HTTP ${response.statusCode}');
+      }
+      final release = jsonDecode(response.body) as Map<String, dynamic>;
+      final tag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
+      final assets = (release['assets'] as List<dynamic>? ?? const []);
+      String? apkUrl;
+      for (final item in assets) {
+        if (item is Map<String, dynamic>) {
+          final name = item['name'] as String? ?? '';
+          if (name.toLowerCase().endsWith('.apk')) {
+            apkUrl = item['browser_download_url'] as String?;
+            break;
+          }
+        }
+      }
+      final hasUpdate = tag.isNotEmpty && _compareVersions(tag, info.version) > 0;
+      if (!mounted) return;
+      setState(() {
+        _currentVersion = info.version;
+        _latestVersion = tag;
+        _downloadUrl = apkUrl;
+        _message = hasUpdate
+            ? (apkUrl == null ? 'พบเวอร์ชันใหม่ แต่ยังไม่มีไฟล์ APK ให้ดาวน์โหลด' : 'มีเวอร์ชันใหม่พร้อมดาวน์โหลด')
+            : 'คุณใช้เวอร์ชันล่าสุดแล้ว';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = 'ตรวจสอบไม่สำเร็จ: $error');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  int _compareVersions(String a, String b) {
+    final left = a.split('.').map((part) => int.tryParse(part) ?? 0).toList();
+    final right = b.split('.').map((part) => int.tryParse(part) ?? 0).toList();
+    final length = left.length > right.length ? left.length : right.length;
+    for (var i = 0; i < length; i++) {
+      final x = i < left.length ? left[i] : 0;
+      final y = i < right.length ? right[i] : 0;
+      if (x != y) return x.compareTo(y);
+    }
+    return 0;
+  }
+
+  Future<void> _downloadUpdate() async {
+    final value = _downloadUrl;
+    if (value == null) return;
+    final uri = Uri.tryParse(value);
+    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('เปิดหน้าดาวน์โหลดไม่สำเร็จ')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text('ตั้งค่าระบบ', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('แอปพลิเคชันสำหรับ Android'),
+        const SizedBox(height: 18),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                Icon(Icons.system_update_alt, size: 26),
+                SizedBox(width: 10),
+                Expanded(child: Text('อัปเดตแอปพลิเคชัน', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+              ]),
+              const SizedBox(height: 8),
+              const Text('ตรวจสอบเวอร์ชันล่าสุดจาก GitHub Releases และดาวน์โหลดไฟล์ APK เมื่อต้องการอัปเดต'),
+              const SizedBox(height: 12),
+              if (_currentVersion != null) Text('เวอร์ชันที่ติดตั้ง: $_currentVersion'),
+              if (_latestVersion != null) Text('เวอร์ชันล่าสุด: $_latestVersion'),
+              if (_message != null) Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Text(_message!, style: TextStyle(color: _downloadUrl == null ? Theme.of(context).colorScheme.onSurface : Colors.green.shade700)),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _checking ? null : _checkForUpdate,
+                  icon: _checking
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.refresh),
+                  label: Text(_checking ? 'กำลังตรวจสอบ...' : 'ตรวจสอบอัปเดต'),
+                ),
+              ),
+              if (_downloadUrl != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _downloadUpdate,
+                    icon: const Icon(Icons.download),
+                    label: const Text('ดาวน์โหลด APK เวอร์ชันใหม่'),
+                  ),
+                ),
+              ],
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const _SectionCard(title: 'ข้อมูลแอป', items: [
+          'แพลตฟอร์ม: Android เท่านั้น',
+          'ไม่ต้องเข้าสู่ระบบ',
+          'อัปเดตผ่าน GitHub Releases',
+          'หลังดาวน์โหลด APK ให้เปิดไฟล์และยืนยันติดตั้งเวอร์ชันใหม่',
+        ]),
+      ],
+    );
+  }
 }
 class _SimplePage extends StatelessWidget {
   const _SimplePage({required this.icon, required this.title, required this.description, required this.bullets});
