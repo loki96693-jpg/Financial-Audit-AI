@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:excel/excel.dart';
+import 'package:archive/archive.dart';
+import 'package:xml/xml.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
@@ -37,6 +39,14 @@ class DocumentAuditService {
           return _auditExcel(await File(path).readAsBytes(), fileName);
         case 'pdf':
           return _auditPdf(await File(path).readAsBytes(), fileName);
+        case 'txt':
+          return _auditText(await File(path).readAsString(), fileName, 'TXT');
+        case 'json':
+          return _auditJson(await File(path).readAsString(), fileName);
+        case 'xml':
+          return _auditXml(await File(path).readAsString(), fileName);
+        case 'docx':
+          return _auditDocx(await File(path).readAsBytes(), fileName);
         case 'jpg':
         case 'jpeg':
         case 'png':
@@ -48,6 +58,72 @@ class DocumentAuditService {
     } catch (error) {
       return DocumentAuditReport(fileName: fileName, format: extension,
         checkedRows: 0, findings: const [], messages: ['อ่านหรือประมวลผลไฟล์ไม่สำเร็จ: $error']);
+    }
+  }
+
+
+  DocumentAuditReport _auditText(String source, String name, String format) {
+    final values = <String, double>{};
+    final messages = <String>[];
+    _extractLabeledAmounts(source, values, messages, 'ข้อความ');
+    return _auditExtracted(name, format, values, messages);
+  }
+
+  DocumentAuditReport _auditJson(String source, String name) {
+    try {
+      final decoded = jsonDecode(source);
+      final text = StringBuffer();
+      void flatten(Object? value, [String? key]) {
+        if (value is Map) {
+          for (final entry in value.entries) {
+            flatten(entry.value, entry.key.toString());
+          }
+        } else if (value is List) {
+          for (final item in value) {
+            flatten(item, key);
+          }
+        } else if (key != null && value != null) {
+          text.writeln('$key: $value');
+        }
+      }
+      flatten(decoded);
+      final values = <String, double>{};
+      final messages = <String>[];
+      _extractLabeledAmounts(text.toString(), values, messages, 'JSON');
+      return _auditExtracted(name, 'JSON', values, messages);
+    } catch (error) {
+      return DocumentAuditReport(fileName: name, format: 'JSON', checkedRows: 0,
+        findings: const [], messages: ['รูปแบบ JSON ไม่ถูกต้อง: $error']);
+    }
+  }
+
+  DocumentAuditReport _auditXml(String source, String name) {
+    try {
+      final document = XmlDocument.parse(source);
+      final text = document.descendants.whereType<XmlText>().map((node) => node.text).join('\\n');
+      return _auditText(text, name, 'XML');
+    } catch (error) {
+      return DocumentAuditReport(fileName: name, format: 'XML', checkedRows: 0,
+        findings: const [], messages: ['รูปแบบ XML ไม่ถูกต้อง: $error']);
+    }
+  }
+
+  DocumentAuditReport _auditDocx(List<int> bytes, String name) {
+    try {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      final documentFile = archive.findFile('word/document.xml');
+      if (documentFile == null) {
+        return DocumentAuditReport(fileName: name, format: 'DOCX', checkedRows: 0,
+          findings: const [], messages: const ['ไม่พบเนื้อหาเอกสาร Word']);
+      }
+      final xml = XmlDocument.parse(utf8.decode(documentFile.content as List<int>));
+      final paragraphs = xml.findAllElements('w:p').map((paragraph) =>
+        paragraph.descendants.whereType<XmlText>().map((node) => node.text).join())
+        .where((line) => line.trim().isNotEmpty).join('\\n');
+      return _auditText(paragraphs, name, 'DOCX');
+    } catch (error) {
+      return DocumentAuditReport(fileName: name, format: 'DOCX', checkedRows: 0,
+        findings: const [], messages: ['อ่านเอกสาร Word ไม่สำเร็จ: $error']);
     }
   }
 
