@@ -307,14 +307,14 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         final passed = reports.where((r) => r.checkedRows > 0 && r.findings.isEmpty).length;
         final flagged = reports.where((r) => r.findings.isNotEmpty).length;
         final unreadable = reports.where((r) => r.checkedRows == 0).length;
-        _automaticSummary = 'ประมวลผลแล้ว ${reports.length}/${_files.length} ไฟล์\\n'
-          'ไม่พบข้อยกเว้นตามกฎที่ตรวจ: $passed ไฟล์ • พบข้อยกเว้น: $flagged ไฟล์ • อ่านข้อมูลไม่ครบ/ไม่ได้: $unreadable ไฟล์\\n\\n'
+        _automaticSummary = 'ประมวลผลแล้ว ${reports.length}/${_files.length} ไฟล์\n'
+          'ไม่พบข้อยกเว้นตามกฎที่ตรวจ: $passed ไฟล์ • พบข้อยกเว้น: $flagged ไฟล์ • อ่านข้อมูลไม่ครบ/ไม่ได้: $unreadable ไฟล์\n\n'
           + reports.map((r) {
             final status = r.checkedRows == 0 ? 'อ่านข้อมูลไม่ครบ' : (r.findings.isEmpty ? 'ไม่พบข้อยกเว้น' : 'พบรายการให้ตรวจสอบ');
             return '${r.fileName} [${r.format}] — $status; ตรวจได้ ${r.checkedRows} แถว'
-              + (r.findings.isEmpty ? '' : '\\nข้อสังเกต: ${r.findings.join(' | ')}')
-              + (r.messages.isEmpty ? '' : '\\nหมายเหตุ: ${r.messages.join(' | ')}');
-          }).join('\\n\\n');
+              + (r.findings.isEmpty ? '' : '\nข้อสังเกต: ${r.findings.join(' | ')}')
+              + (r.messages.isEmpty ? '' : '\nหมายเหตุ: ${r.messages.join(' | ')}');
+          }).join('\n\n');
       });
     }
     if (mounted) setState(() => _automaticRunning = false);
