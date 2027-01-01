@@ -31,7 +31,7 @@ class AuditHomePage extends StatefulWidget {
 
 class _AuditHomePageState extends State<AuditHomePage> {
   int selected = 0;
-  static const pages = ['ภาพรวม', 'ตรวจสอบงบการเงิน', 'เอกสาร', 'รายงาน', 'ตั้งค่า'];
+  static const pages = ['ภาพรวม', 'ตรวจสอบ', 'เอกสาร', 'รายงาน', 'ตั้งค่า'];
   static const icons = [Icons.dashboard_outlined, Icons.fact_check_outlined, Icons.folder_open_outlined, Icons.assessment_outlined, Icons.settings_outlined];
 
   @override
