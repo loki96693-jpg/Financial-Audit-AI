@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'audit_engine.dart';
 import 'csv_statement_parser.dart';
+import 'csv_audit_adapter.dart';
 import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -277,6 +278,8 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   String? _error;
   final Map<String, CsvStatementParseResult> _csvResults = {};
   final Map<String, String> _csvErrors = {};
+  final Map<String, List<AuditResult>> _csvAuditResults = {};
+  final Map<String, String> _csvAuditErrors = {};
 
   Future<void> _analyzeCsv(PlatformFile file) async {
     setState(() { _csvErrors.remove(file.name); });
@@ -290,6 +293,23 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       if (mounted) setState(() { _csvResults[file.name] = parsed; _csvErrors.remove(file.name); });
     } catch (error) {
       if (mounted) setState(() { _csvResults.remove(file.name); _csvErrors[file.name] = error.toString(); });
+    }
+  }
+
+  void _auditCsv(String fileName) {
+    final parsed = _csvResults[fileName];
+    if (parsed == null) return;
+    try {
+      final results = parsed.rows.map(auditCsvStatementRow).toList();
+      setState(() {
+        _csvAuditResults[fileName] = results;
+        _csvAuditErrors.remove(fileName);
+      });
+    } catch (error) {
+      setState(() {
+        _csvAuditResults.remove(fileName);
+        _csvAuditErrors[fileName] = error.toString();
+      });
     }
   }
 
@@ -365,12 +385,28 @@ class _DocumentsPageState extends State<_DocumentsPage> {
             leading: Icon(_fileIcon(_files[i].name)),
             title: Text(_files[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text('${_sizeLabel(_files[i].size)} • รอการประมวลผล'),
-            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _files.removeAt(i); })),
+            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _csvAuditResults.remove(_files[i].name); _csvAuditErrors.remove(_files[i].name); _files.removeAt(i); })),
           ),
           if (_files[i].name.toLowerCase().endsWith('.csv'))
             Padding(padding: const EdgeInsets.only(left: 72, right: 12, bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextButton.icon(onPressed: () => _analyzeCsv(_files[i]), icon: const Icon(Icons.table_view_outlined), label: const Text('อ่านและตรวจรูปแบบ CSV')),
-              if (_csvResults.containsKey(_files[i].name)) Text('อ่านได้ ${_csvResults[_files[i].name]!.rows.length} แถว • จับคู่หัวคอลัมน์ได้ ${_csvResults[_files[i].name]!.rows.isEmpty ? 0 : _csvResults[_files[i].name]!.rows.first.values.length} รายการ', style: const TextStyle(color: Colors.green)),
+              if (_csvResults.containsKey(_files[i].name)) ...[
+                Text('อ่านได้ ${_csvResults[_files[i].name]!.rows.length} แถว • จับคู่หัวคอลัมน์ได้ ${_csvResults[_files[i].name]!.rows.isEmpty ? 0 : _csvResults[_files[i].name]!.rows.first.values.length} รายการ', style: const TextStyle(color: Colors.green)),
+                TextButton.icon(onPressed: () => _auditCsv(_files[i].name), icon: const Icon(Icons.fact_check_outlined), label: const Text('ตรวจสอบสมการบัญชีจาก CSV')),
+              ],
+              if (_csvAuditResults.containsKey(_files[i].name))
+                for (var rowIndex = 0; rowIndex < _csvAuditResults[_files[i].name]!.length; rowIndex++)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      _csvAuditResults[_files[i].name]![rowIndex].passed
+                        ? 'แถวข้อมูลที่ ${_csvResults[_files[i].name]!.rows[rowIndex].sourceRow}: ผ่านการกระทบยอด 4 รายการ'
+                        : 'แถวข้อมูลที่ ${_csvResults[_files[i].name]!.rows[rowIndex].sourceRow}: พบ ${_csvAuditResults[_files[i].name]![rowIndex].findings.length} ข้อยกเว้น',
+                      style: TextStyle(color: _csvAuditResults[_files[i].name]![rowIndex].passed ? Colors.green : Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+              if (_csvAuditErrors.containsKey(_files[i].name))
+                Text(_csvAuditErrors[_files[i].name]!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               if (_csvErrors.containsKey(_files[i].name)) Text(_csvErrors[_files[i].name]!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ])),
           if (i != _files.length - 1) const Divider(height: 1),
@@ -379,7 +415,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
     const SizedBox(height: 12),
     const _SectionCard(title: 'สถานะความสามารถ', items: [
       'นำเข้าและแสดงรายการไฟล์จากอุปกรณ์: พร้อมใช้งาน',
-      'อ่าน CSV และตรวจสอบรูปแบบข้อมูล: ทดลองใช้งานได้',
+      'อ่าน CSV และกระทบยอดสมการบัญชี 4 รายการ: ทดลองใช้งานได้',
       'อ่าน PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
       'ดึงเลขหน้า บรรทัด และยอดเงินอัตโนมัติ: ยังไม่เปิดใช้งาน',
       'ไฟล์ที่เลือกยังไม่ถูกอัปโหลดหรือบันทึกถาวร',
