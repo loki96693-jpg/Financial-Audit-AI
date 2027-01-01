@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { Activity, AlertTriangle, ArrowUpRight, FileCheck2, FileText, LayoutDashboard, Settings, ShieldCheck } from 'lucide-react';
 import './style.css';
 
-function App() {
+export function App() {
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
   const [apiStatus, setApiStatus] = React.useState('กำลังตรวจสอบ');
   React.useEffect(() => {
@@ -20,4 +20,4 @@ function App() {
   </div>;
 }
 function Metric({icon,label,value,hint}:{icon:React.ReactNode,label:string,value:string,hint:string}) { return <article className="metric"><div className="metric-icon">{icon}</div><span>{label}</span><b>{value}</b><small>{hint}</small></article>; }
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+const rootElement = document.getElementById('root');\nif (rootElement) ReactDOM.createRoot(rootElement).render(<React.StrictMode><App/></React.StrictMode>);
