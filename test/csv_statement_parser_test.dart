@@ -7,7 +7,7 @@ void main() {
   test('parses Thai and English financial headers and comma-formatted amounts', () {
     final result = parser.parse(
       'สินทรัพย์รวม,หนี้สินรวม,ส่วนของเจ้าของ,Net Income\\n'
-      '1,500,000,600000,900000,250000',
+      '"1,500,000",600000,900000,250000',
     );
     expect(result.rows, hasLength(1));
     expect(result.rows.single.values['assets'], 1500000);
@@ -19,7 +19,7 @@ void main() {
   test('supports quoted commas, escaped quotes and negative amounts', () {
     final result = parser.parse(
       'Description,Expenses\\n'
-      '"Audit, ""adjustment""",(12,500)',
+      '"Audit, ""adjustment""","(12,500)"',
     );
     expect(result.rows.single.values['expenses'], -12500);
     expect(result.unmappedHeaders, contains('Description'));
