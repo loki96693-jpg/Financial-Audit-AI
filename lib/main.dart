@@ -79,7 +79,7 @@ class _DashboardPage extends StatelessWidget {
       const SizedBox(height: 22),
       LayoutBuilder(builder: (context, box) {
         final count = box.maxWidth > 900 ? 4 : box.maxWidth > 540 ? 2 : 1;
-        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 2.3, children: const [
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.8, children: const [
           _MetricCard(label: 'ชุดงานตรวจสอบ', value: '0', icon: Icons.folder_copy_outlined, color: Color(0xFF176B87)),
           _MetricCard(label: 'ข้อยกเว้นที่พบ', value: '0', icon: Icons.warning_amber_rounded, color: Color(0xFFB7791F)),
           _MetricCard(label: 'งบที่ยังไม่ครบ', value: '0', icon: Icons.description_outlined, color: Color(0xFF64748B)),
