@@ -1,4 +1,4 @@
-name: Flutter Android APK and Web CI
+name: Android APK CI
 
 on:
   push:
@@ -39,9 +39,6 @@ jobs:
       - name: Build Android APK
         run: flutter build apk --release
 
-      - name: Build Flutter Web
-        run: flutter build web --release
-
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
@@ -49,12 +46,6 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
-      - name: Upload Flutter Web
-        uses: actions/upload-artifact@v4
-        with:
-          name: financial-audit-ai-2.0-web
-          path: build/web
-          retention-days: 7
 
   android-integration:
     runs-on: ubuntu-latest
