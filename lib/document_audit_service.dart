@@ -61,7 +61,6 @@ class DocumentAuditService {
     }
   }
 
-
   DocumentAuditReport _auditText(String source, String name, String format) {
     final values = <String, double>{};
     final messages = <String>[];
@@ -100,7 +99,7 @@ class DocumentAuditService {
   DocumentAuditReport _auditXml(String source, String name) {
     try {
       final document = XmlDocument.parse(source);
-      final text = document.descendants.whereType<XmlText>().map((node) => node.text).join('\\n');
+      final text = document.descendants.whereType<XmlText>().map((node) => node.value).join('\n');
       return _auditText(text, name, 'XML');
     } catch (error) {
       return DocumentAuditReport(fileName: name, format: 'XML', checkedRows: 0,
@@ -118,8 +117,8 @@ class DocumentAuditService {
       }
       final xml = XmlDocument.parse(utf8.decode(documentFile.content as List<int>));
       final paragraphs = xml.findAllElements('w:p').map((paragraph) =>
-        paragraph.descendants.whereType<XmlText>().map((node) => node.text).join())
-        .where((line) => line.trim().isNotEmpty).join('\\n');
+        paragraph.descendants.whereType<XmlText>().map((node) => node.value).join())
+        .where((line) => line.trim().isNotEmpty).join('\n');
       return _auditText(paragraphs, name, 'DOCX');
     } catch (error) {
       return DocumentAuditReport(fileName: name, format: 'DOCX', checkedRows: 0,
@@ -220,6 +219,13 @@ class DocumentAuditService {
     }
   }
 
+  String _normalizeLabel(String value) => value
+      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (match) => '${match[1]} ${match[2]}')
+      .toLowerCase()
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
   void _extractLabeledAmounts(String text, Map<String, double> values,
       List<String> messages, String location) {
     const labels = <String, List<String>>{
@@ -236,20 +242,25 @@ class DocumentAuditService {
       'equityMovements': ['equity movements', 'changes in equity', 'รายการเคลื่อนไหวสุทธิ'],
       'closingEquity': ['closing equity', 'equity at end', 'ส่วนของเจ้าของปลายงวด'],
     };
-    final amountPattern = RegExp(r'\(?-?\d[\d,]*(?:\.\d+)?\)?');
+    final amountPattern = RegExp(r'^\s*[:=]?\s*(\(?-?\d[\d,]*(?:\.\d+)?\)?)');
     for (final line in const LineSplitter().convert(text)) {
-      final normalized = line.replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (match) => '${match[1]} ${match[2]}').toLowerCase().trim();
+      final separator = line.indexOf(RegExp(r'[:=]'));
+      final rawLabel = separator >= 0 ? line.substring(0, separator) : line;
+      final normalized = _normalizeLabel(rawLabel);
       if (normalized.isEmpty) continue;
       for (final entry in labels.entries) {
-        if (!entry.value.any((label) => normalized.contains(label.toLowerCase()))) continue;
-        final matches = amountPattern.allMatches(line).toList();
-        if (matches.isEmpty) {
+        final matched = entry.value.any((label) =>
+            normalized == _normalizeLabel(label));
+        if (!matched) continue;
+        final amountText = separator >= 0 ? line.substring(separator + 1) : '';
+        final match = amountPattern.firstMatch(amountText);
+        if (match == null) {
           messages.add('$location: พบหัวข้อ ${entry.key} แต่ไม่พบจำนวนเงินในบรรทัด');
           break;
         }
-        final raw = matches.last.group(0)!.replaceAll(',', '');
+        final raw = match.group(1)!.replaceAll(',', '');
         var amount = double.tryParse(raw.replaceAll('(', '').replaceAll(')', ''));
-        if (amount != null) {
+        if (amount != null && amount.isFinite) {
           if (raw.startsWith('(')) amount = -amount.abs();
           values[entry.key] = amount;
         }
