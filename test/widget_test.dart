@@ -12,7 +12,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const FinancialAuditApp());
-    expect(find.text('Financial Audit AI 2.2'), findsOneWidget);
+    expect(find.text('Financial Audit AI 2.3'), findsOneWidget);
     expect(find.text('ศูนย์ควบคุมการตรวจสอบ'), findsOneWidget);
     expect(find.text('เริ่มตรวจสอบชุดงบการเงิน'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -32,6 +32,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('กรอกยอดจากงบการเงินจริง ระบบตรวจสอบสมการพื้นฐานบนอุปกรณ์โดยไม่ต้องเชื่อมต่ออินเทอร์เน็ต'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('document intake screen opens and shows supported file picker', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    await tester.tap(find.text('เอกสาร'));
+    await tester.pumpAndSettle();
+    expect(find.text('คลังเอกสาร'), findsOneWidget);
+    expect(find.text('เลือกไฟล์เอกสาร'), findsOneWidget);
+    expect(find.textContaining('PDF, Excel, CSV'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
