@@ -132,6 +132,17 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sudo chmod 666 /dev/kvm
           ls -l /dev/kvm
+      - name: Set up Java for Maestro
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Maestro CLI
+        run: |
+          export MAESTRO_VERSION=2.14.0
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
       - name: Run on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -143,4 +154,8 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 900
           disable-animations: true
-          script: flutter test integration_test/app_test.dart
+          script: |
+            flutter test integration_test/app_test.dart
+            flutter build apk --debug
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            maestro test .maestro/financial-audit-smoke.yaml
