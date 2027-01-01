@@ -1,5 +1,5 @@
 name: financial_audit_ai
-description: Financial Audit AI 2.0 - Flutter client for Android and desktop.
+description: Financial Audit AI 2.0 - Android application only.
 publish_to: "none"
 version: 2.0.0+1
 
@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  http: ^1.2.2
+  package_info_plus: ^8.1.2
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
