@@ -59,6 +59,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ตัวเลขจากงบการเงิน'), findsOneWidget);
+    await tester.ensureVisible(find.text('เริ่มตรวจสอบ'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('เริ่มตรวจสอบ'));
     await tester.pumpAndSettle();
 
@@ -74,6 +76,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const FinancialAuditApp());
+    await tester.ensureVisible(find.text('สร้างงานตรวจสอบ'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('สร้างงานตรวจสอบ'));
     await tester.pumpAndSettle();
 
