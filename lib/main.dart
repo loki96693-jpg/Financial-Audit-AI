@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'audit_engine.dart';
+import 'csv_statement_parser.dart';
 import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -273,6 +275,23 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   final List<PlatformFile> _files = <PlatformFile>[];
   bool _picking = false;
   String? _error;
+  final Map<String, CsvStatementParseResult> _csvResults = {};
+  final Map<String, String> _csvErrors = {};
+
+  Future<void> _analyzeCsv(PlatformFile file) async {
+    setState(() { _csvErrors.remove(file.name); });
+    try {
+      final path = file.path;
+      if (path == null) {
+        throw const CsvStatementParseException('ไม่สามารถเข้าถึงตำแหน่งไฟล์บนอุปกรณ์ได้');
+      }
+      final source = await File(path).readAsString(encoding: utf8);
+      final parsed = const CsvFinancialStatementParser().parse(source);
+      if (mounted) setState(() { _csvResults[file.name] = parsed; _csvErrors.remove(file.name); });
+    } catch (error) {
+      if (mounted) setState(() { _csvResults.remove(file.name); _csvErrors[file.name] = error.toString(); });
+    }
+  }
 
   Future<void> _pickDocuments() async {
     setState(() { _picking = true; _error = null; });
@@ -346,15 +365,22 @@ class _DocumentsPageState extends State<_DocumentsPage> {
             leading: Icon(_fileIcon(_files[i].name)),
             title: Text(_files[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text('${_sizeLabel(_files[i].size)} • รอการประมวลผล'),
-            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() => _files.removeAt(i))),
+            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _files.removeAt(i); })),
           ),
+          if (_files[i].name.toLowerCase().endsWith('.csv'))
+            Padding(padding: const EdgeInsets.only(left: 72, right: 12, bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextButton.icon(onPressed: () => _analyzeCsv(_files[i]), icon: const Icon(Icons.table_view_outlined), label: const Text('อ่านและตรวจรูปแบบ CSV')),
+              if (_csvResults.containsKey(_files[i].name)) Text('อ่านได้ ${_csvResults[_files[i].name]!.rows.length} แถว • จับคู่หัวคอลัมน์ได้ ${_csvResults[_files[i].name]!.rows.isEmpty ? 0 : _csvResults[_files[i].name]!.rows.first.values.length} รายการ', style: const TextStyle(color: Colors.green)),
+              if (_csvErrors.containsKey(_files[i].name)) Text(_csvErrors[_files[i].name]!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ])),
           if (i != _files.length - 1) const Divider(height: 1),
         ],
       ])),
     const SizedBox(height: 12),
     const _SectionCard(title: 'สถานะความสามารถ', items: [
       'นำเข้าและแสดงรายการไฟล์จากอุปกรณ์: พร้อมใช้งาน',
-      'อ่านเนื้อหา PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
+      'อ่าน CSV และตรวจสอบรูปแบบข้อมูล: ทดลองใช้งานได้',
+      'อ่าน PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
       'ดึงเลขหน้า บรรทัด และยอดเงินอัตโนมัติ: ยังไม่เปิดใช้งาน',
       'ไฟล์ที่เลือกยังไม่ถูกอัปโหลดหรือบันทึกถาวร',
     ]),
