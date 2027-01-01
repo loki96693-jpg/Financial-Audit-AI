@@ -76,7 +76,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const FinancialAuditApp());
-    await tester.ensureVisible(find.text('สร้างงานตรวจสอบ'));
+    await tester.scrollUntilVisible(
+      find.text('สร้างงานตรวจสอบ'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('สร้างงานตรวจสอบ'));
     await tester.pumpAndSettle();
