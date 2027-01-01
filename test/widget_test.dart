@@ -48,4 +48,23 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+  testWidgets('offline audit form accepts values and displays missing-document findings', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    await tester.tap(find.text('ตรวจสอบ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ตัวเลขจากงบการเงิน'), findsOneWidget);
+    await tester.tap(find.text('เริ่มตรวจสอบ'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ต้องตรวจสอบเพิ่มเติม'), findsOneWidget);
+    expect(find.text('เอกสารงบการเงินไม่ครบ'), findsNWidgets(5));
+    expect(tester.takeException(), isNull);
+  });
+
 }
