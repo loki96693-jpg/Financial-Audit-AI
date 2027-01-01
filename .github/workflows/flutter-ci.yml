@@ -49,7 +49,7 @@ jobs:
           from pathlib import Path
           path = Path('android/app/src/main/AndroidManifest.xml')
           text = path.read_text()
-          permission = '    <uses-permission android:name="android.permission.INTERNET" />\n'
+          permission = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
           if 'android.permission.INTERNET' not in text:
               text = text.replace('<application', permission + '    <application', 1)
               path.write_text(text)
@@ -69,7 +69,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.3-no-login-android-apk
+          name: Financial-Audit-AI-2.4-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
