@@ -280,8 +280,6 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   String? _error;
   final Map<String, CsvStatementParseResult> _csvResults = {};
   final Map<String, String> _csvErrors = {};
-  final Map<String, List<AuditResult>> _csvAuditResults = {};
-  final Map<String, String> _csvAuditErrors = {};
   bool _automaticRunning = false;
   String? _automaticSummary;
 
@@ -315,8 +313,6 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       }
       try {
         final results = parsed.rows.map(auditCsvStatementRow).toList();
-        _csvAuditResults[file.name] = results;
-        _csvAuditErrors.remove(file.name);
         if (results.isEmpty) {
           csvFailed++;
           problems.add('${file.name}: ไม่พบแถวข้อมูลสำหรับตรวจสอบ');
@@ -326,8 +322,6 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         }
       } catch (error) {
         csvFailed++;
-        _csvAuditResults.remove(file.name);
-        _csvAuditErrors[file.name] = error.toString();
         problems.add('${file.name}: $error');
       }
     }
@@ -353,23 +347,6 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       if (mounted) setState(() { _csvResults[file.name] = parsed; _csvErrors.remove(file.name); });
     } catch (error) {
       if (mounted) setState(() { _csvResults.remove(file.name); _csvErrors[file.name] = error.toString(); });
-    }
-  }
-
-  void _auditCsv(String fileName) {
-    final parsed = _csvResults[fileName];
-    if (parsed == null) return;
-    try {
-      final results = parsed.rows.map(auditCsvStatementRow).toList();
-      setState(() {
-        _csvAuditResults[fileName] = results;
-        _csvAuditErrors.remove(fileName);
-      });
-    } catch (error) {
-      setState(() {
-        _csvAuditResults.remove(fileName);
-        _csvAuditErrors[fileName] = error.toString();
-      });
     }
   }
 
@@ -454,7 +431,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
             leading: Icon(_fileIcon(_files[i].name)),
             title: Text(_files[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text('${_sizeLabel(_files[i].size)} • รอการประมวลผล'),
-            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _csvAuditResults.remove(_files[i].name); _csvAuditErrors.remove(_files[i].name); _files.removeAt(i); })),
+            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _files.removeAt(i); })),
           ),
           if (_files[i].name.toLowerCase().endsWith('.csv'))
             const Padding(padding: EdgeInsets.only(left: 72, right: 12, bottom: 10), child: Text('ไฟล์ CSV จะประมวลผลในส่วนตรวจสอบอัตโนมัติ')),
