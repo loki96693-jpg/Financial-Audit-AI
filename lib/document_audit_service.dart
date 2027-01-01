@@ -238,7 +238,7 @@ class DocumentAuditService {
     };
     final amountPattern = RegExp(r'\(?-?\d[\d,]*(?:\.\d+)?\)?');
     for (final line in const LineSplitter().convert(text)) {
-      final normalized = line.toLowerCase().trim();
+      final normalized = line.replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (match) => '${match[1]} ${match[2]}').toLowerCase().trim();
       if (normalized.isEmpty) continue;
       for (final entry in labels.entries) {
         if (!entry.value.any((label) => normalized.contains(label.toLowerCase()))) continue;
