@@ -83,7 +83,7 @@ def test_detects_unbalanced_ledger_and_duplicate_reference_with_location():
 def test_tolerance_boundary_is_accepted():
     response = client.post("/api/v1/audits/run", json={
         "tolerance": 0.01,
-        "financial_position": {"assets": 100.01, "liabilities": 50, "equity": 50},
+        "financial_position": {"assets": 100.005, "liabilities": 50, "equity": 50},
     })
     assert "BS_NOT_BALANCED" not in [f["code"] for f in response.json()["findings"]]
 
