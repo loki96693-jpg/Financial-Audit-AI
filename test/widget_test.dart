@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('ตรวจสอบงบการเงิน'));
+    await tester.tap(find.text('ตรวจสอบ'));
     await tester.pumpAndSettle();
 
     expect(find.text('ขั้นตอนถัดไปจะเชื่อมต่อ Audit API เพื่อทดสอบสมการบัญชีและกฎตรวจสอบของงบทั้งชุด'), findsOneWidget);
