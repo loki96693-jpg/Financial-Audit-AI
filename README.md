@@ -1,4 +1,4 @@
-# Financial Audit AI 2.0 — Android APK
+# Financial Audit AI 2.2 — Android APK
 
 Financial Audit AI is now focused on the Android APK only. The website build and React web CI have been retired.
 
@@ -42,6 +42,12 @@ git push origin v2.0.1
 5. In the installed app, open Settings and tap **ตรวจสอบอัปเดต**.
 
 The update checker compares the installed app version with the latest GitHub Release and looks for an APK asset. The app does not silently install updates: Android requires the user to approve installation. Depending on Android settings, the user may need to allow installing unknown apps for the browser or file manager used to open the APK.
+
+## Version 2.2.0 — update-check and audit stability
+
+- Added semantic version comparison for update tags, including prerelease ordering.
+- Displays release notes from GitHub Releases in the app before the user opens the APK download.
+- Added unit tests for numeric, prerelease, build-metadata and malformed version strings.
 
 ## Version 2.1.0 — offline audit workflow
 
