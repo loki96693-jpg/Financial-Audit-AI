@@ -6,7 +6,7 @@ void main() {
 
   test('parses Thai and English financial headers and comma-formatted amounts', () {
     final result = parser.parse(
-      'สินทรัพย์รวม,หนี้สินรวม,ส่วนของเจ้าของ,Net Income\\n'
+      'สินทรัพย์รวม,หนี้สินรวม,ส่วนของเจ้าของ,Net Income\n'
       '"1,500,000",600000,900000,250000',
     );
     expect(result.rows, hasLength(1));
@@ -18,7 +18,7 @@ void main() {
 
   test('supports quoted commas, escaped quotes and negative amounts', () {
     final result = parser.parse(
-      'Description,Expenses\\n'
+      'Description,Expenses\n'
       '"Audit, ""adjustment""","(12,500)"',
     );
     expect(result.rows.single.values['expenses'], -12500);
@@ -26,29 +26,29 @@ void main() {
   });
 
   test('ignores empty lines and empty numeric cells', () {
-    final result = parser.parse('Revenue,Expenses\\n1000,\\n\\n');
+    final result = parser.parse('Revenue,Expenses\n1000,\n\n');
     expect(result.rows, hasLength(1));
     expect(result.rows.single.values, {'revenue': 1000});
   });
 
   test('reports invalid numeric cells with source row and header', () {
     expect(
-      () => parser.parse('สินทรัพย์รวม\\nabc'),
+      () => parser.parse('สินทรัพย์รวม\nabc'),
       throwsA(isA<CsvStatementParseException>()
           .having((error) => error.message, 'message', contains('แถว 2'))),
     );
   });
 
   test('rejects malformed quotes and unsupported headers', () {
-    expect(() => parser.parse('สินทรัพย์รวม\\n"100'),
+    expect(() => parser.parse('สินทรัพย์รวม\n"100'),
         throwsA(isA<CsvStatementParseException>()));
-    expect(() => parser.parse('ชื่อบัญชี,ยอด\\nเงินสด,100'),
+    expect(() => parser.parse('ชื่อบัญชี,ยอด\nเงินสด,100'),
         throwsA(isA<CsvStatementParseException>()));
   });
 
   test('rejects rows with a different number of columns', () {
     expect(
-      () => parser.parse('Revenue,Expenses\\n100,200,300'),
+      () => parser.parse('Revenue,Expenses\n100,200,300'),
       throwsA(isA<CsvStatementParseException>()),
     );
   });
