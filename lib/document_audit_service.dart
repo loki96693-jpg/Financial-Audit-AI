@@ -40,7 +40,7 @@ class DocumentAuditService {
         case 'jpg':
         case 'jpeg':
         case 'png':
-          return _auditImage(path, fileName);
+          return await _auditImage(path, fileName);
         default:
           return DocumentAuditReport(fileName: fileName, format: extension,
             checkedRows: 0, findings: const [], messages: const ['ไม่รองรับชนิดไฟล์นี้']);
@@ -122,7 +122,7 @@ class DocumentAuditService {
       final extracted = <String, double>{};
       final messages = <String>[];
       for (var i = 0; i < document.pages.count; i++) {
-        _extractLabeledAmounts(document.pages[i].extractText(), extracted, messages, 'หน้า ${i + 1}');
+        _extractLabeledAmounts(PdfTextExtractor(document).extractText(startPageIndex: i, endPageIndex: i), extracted, messages, 'หน้า ${i + 1}');
       }
       return _auditExtracted(name, 'PDF', extracted, messages);
     } finally {
