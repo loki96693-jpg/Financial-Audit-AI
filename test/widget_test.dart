@@ -1,10 +1,11 @@
 import 'dart:ui' show Size;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:financial_audit_ai/main.dart';
 
 void main() {
-  testWidgets('shows Financial Audit AI dashboard', (tester) async {
+  testWidgets('shows Financial Audit AI dashboard on desktop layout', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -14,5 +15,37 @@ void main() {
     expect(find.text('Financial Audit AI 2.0'), findsOneWidget);
     expect(find.text('ศูนย์ควบคุมการตรวจสอบ'), findsOneWidget);
     expect(find.text('เริ่มตรวจสอบชุดงบการเงิน'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile navigation opens the audit screen without layout overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('ตรวจสอบงบการเงิน'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ขั้นตอนถัดไปจะเชื่อมต่อ Audit API เพื่อทดสอบสมการบัญชีและกฎตรวจสอบของงบทั้งชุด'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('all bottom navigation destinations can be opened', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    for (final label in ['เอกสาร', 'รายงาน', 'ตั้งค่า', 'ภาพรวม']) {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
   });
 }
