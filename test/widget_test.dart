@@ -67,4 +67,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('dashboard create-audit action opens the audit form', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FinancialAuditApp());
+    await tester.tap(find.text('สร้างงานตรวจสอบ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ตัวเลขจากงบการเงิน'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
