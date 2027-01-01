@@ -317,7 +317,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png'],
+        allowedExtensions: ['pdf', 'xlsx', 'csv', 'jpg', 'jpeg', 'png'],
         allowMultiple: true,
         withData: false,
       );
@@ -354,7 +354,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
     Text('คลังเอกสาร', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
     const SizedBox(height: 8),
-    const Text('นำเข้าไฟล์ต้นฉบับเพื่อเตรียมจัดชุดเอกสารตรวจสอบ รองรับ PDF, Excel, CSV และภาพ JPG/PNG'),
+    const Text('นำเข้าไฟล์ต้นฉบับเพื่อเตรียมจัดชุดเอกสารตรวจสอบ รองรับ PDF, Excel .xlsx, CSV และภาพ JPG/PNG'),
     SegmentedButton<int>(
       segments: const [
         ButtonSegment(value: 0, icon: Icon(Icons.folder_open_outlined), label: Text('นำเข้าเอกสาร')),
