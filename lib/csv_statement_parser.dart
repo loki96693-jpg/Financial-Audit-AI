@@ -113,8 +113,8 @@ class CsvFinancialStatementParser {
   String _normalize(String value) => value
       .trim()
       .toLowerCase()
-      .replaceAll(RegExp(r'[_\\-]+'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ');
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ');
 
   double? _parseAmount(String value) {
     var cleaned = value.replaceAll(',', '').replaceAll(' ', '');
@@ -147,8 +147,8 @@ class CsvFinancialStatementParser {
       } else if (char == ',' && !quoted) {
         row.add(cell.toString());
         cell.clear();
-      } else if ((char == '\\n' || char == '\\r') && !quoted) {
-        if (char == '\\r' && i + 1 < source.length && source[i + 1] == '\\n') i++;
+      } else if ((char == '\n' || char == '\r') && !quoted) {
+        if (char == '\r' && i + 1 < source.length && source[i + 1] == '\n') i++;
         row.add(cell.toString());
         cell.clear();
         rows.add(row);
