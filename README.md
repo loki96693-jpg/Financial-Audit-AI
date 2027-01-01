@@ -43,6 +43,13 @@ git push origin v2.0.1
 
 The update checker compares the installed app version with the latest GitHub Release and looks for an APK asset. The app does not silently install updates: Android requires the user to approve installation. Depending on Android settings, the user may need to allow installing unknown apps for the browser or file manager used to open the APK.
 
+## Version 2.1.0 — offline audit workflow
+
+- Added on-device rule checks for the balance sheet, income statement, cash flow statement and changes in equity.
+- Added a required-document checklist and expected-versus-actual exception details.
+- Added automated unit and widget tests for the offline audit flow.
+- This version uses manually entered totals. PDF/XLSX/image ingestion, OCR, automatic ledger extraction, report export and AI chat are not yet connected to the Android app.
+
 ## Backend and audit engine
 
 The repository retains the FastAPI audit engine and its automated tests as supporting components for future Android integration. The current Flutter screens are still an early milestone; not all document import, OCR, audit, and report functions are connected to the backend yet.
