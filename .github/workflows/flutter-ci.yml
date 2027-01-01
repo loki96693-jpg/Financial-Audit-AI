@@ -55,3 +55,26 @@ jobs:
           name: financial-audit-ai-2.0-web
           path: build/web
           retention-days: 7
+
+  android-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: flutter test integration_test/app_test.dart
