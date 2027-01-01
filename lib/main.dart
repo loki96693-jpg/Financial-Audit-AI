@@ -289,7 +289,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         throw const CsvStatementParseException('ไม่สามารถเข้าถึงตำแหน่งไฟล์บนอุปกรณ์ได้');
       }
       final source = await File(path).readAsString(encoding: utf8);
-      final parsed = const CsvFinancialStatementParser().parse(source);
+      final parsed = CsvFinancialStatementParser().parse(source);
       if (mounted) setState(() { _csvResults[file.name] = parsed; _csvErrors.remove(file.name); });
     } catch (error) {
       if (mounted) setState(() { _csvResults.remove(file.name); _csvErrors[file.name] = error.toString(); });
