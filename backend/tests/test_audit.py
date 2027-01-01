@@ -113,10 +113,10 @@ def test_rejects_non_csv_upload():
 
 
 def test_imports_utf8_bom_csv_and_limits_preview_to_twenty_rows():
-    rows = "id,amount\\n" + "".join(f"{i},{i * 10}\\n" for i in range(1, 22))
+    rows = "id,amount\n" + "".join(f"{i},{i * 10}\n" for i in range(1, 22))
     response = client.post(
         "/api/v1/import/csv",
-        files={"file": ("ledger.csv", ("\\ufeff" + rows).encode("utf-8"), "text/csv")},
+        files={"file": ("ledger.csv", ("\ufeff" + rows).encode("utf-8"), "text/csv")},
     )
     data = response.json()
     assert response.status_code == 200
