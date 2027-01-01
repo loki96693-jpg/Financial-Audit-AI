@@ -10,6 +10,8 @@ import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:open_filex/open_filex.dart';
 
 void main() => runApp(const FinancialAuditApp());
 
@@ -20,7 +22,7 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.3',
+      title: 'Financial Audit AI 2.4',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -55,7 +57,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Financial Audit AI 2.3',
+              'Financial Audit AI 2.4',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -513,6 +515,7 @@ class _SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<_SettingsPage> {
   static const _releaseApi = 'https://api.github.com/repos/loki96693-jpg/Financial-Audit-AI/releases/latest';
   bool _checking = false;
+  bool _downloading = false;
   String? _message;
   String? _downloadUrl;
   String? _latestVersion;
@@ -572,14 +575,37 @@ class _SettingsPageState extends State<_SettingsPage> {
 
   Future<void> _downloadUpdate() async {
     final value = _downloadUrl;
-    if (value == null) return;
-    final uri = Uri.tryParse(value);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('เปิดหน้าดาวน์โหลดไม่สำเร็จ')),
-        );
+    if (value == null || _downloading) return;
+    setState(() {
+      _downloading = true;
+      _message = 'กำลังดาวน์โหลดไฟล์ติดตั้ง...';
+    });
+    try {
+      final uri = Uri.tryParse(value);
+      if (uri == null || uri.scheme != 'https' ||
+          (uri.host != 'github.com' && uri.host != 'objects.githubusercontent.com')) {
+        throw Exception('ลิงก์ดาวน์โหลดไม่ปลอดภัย');
       }
+      final response = await http.get(uri).timeout(const Duration(minutes: 5));
+      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+        throw Exception('ดาวน์โหลด APK ไม่สำเร็จ (HTTP ${response.statusCode})');
+      }
+      final directory = await getTemporaryDirectory();
+      final apk = File('${directory.path}/financial-audit-ai-update.apk');
+      await apk.writeAsBytes(response.bodyBytes, flush: true);
+      if (!mounted) return;
+      setState(() => _message = 'ดาวน์โหลดเสร็จแล้ว กำลังเปิดตัวติดตั้ง Android...');
+      final result = await OpenFilex.open(apk.path);
+      if (!mounted) return;
+      setState(() {
+        _message = result.message.isEmpty
+            ? 'เปิดตัวติดตั้งแล้ว หาก Android ขออนุญาต ให้เปิด “ติดตั้งแอปที่ไม่รู้จัก” แล้วกดยืนยันติดตั้ง'
+            : 'ตัวติดตั้ง: ${result.message}';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = 'อัปเดตไม่สำเร็จ: $error');
+    } finally {
+      if (mounted) setState(() => _downloading = false);
     }
   }
 
@@ -630,9 +656,9 @@ class _SettingsPageState extends State<_SettingsPage> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: _downloadUpdate,
-                    icon: const Icon(Icons.download),
-                    label: const Text('ดาวน์โหลด APK เวอร์ชันใหม่'),
+                    onPressed: _downloading ? null : _downloadUpdate,
+                    icon: _downloading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.system_update),
+                    label: Text(_downloading ? 'กำลังดาวน์โหลดและเตรียมติดตั้ง...' : 'ดาวน์โหลดและติดตั้งอัปเดต'),
                   ),
                 ),
               ],
@@ -644,7 +670,8 @@ class _SettingsPageState extends State<_SettingsPage> {
           'แพลตฟอร์ม: Android เท่านั้น',
           'ไม่ต้องเข้าสู่ระบบ',
           'อัปเดตผ่าน GitHub Releases',
-          'หลังดาวน์โหลด APK ให้เปิดไฟล์และยืนยันติดตั้งเวอร์ชันใหม่',
+          'ปุ่มอัปเดตจะดาวน์โหลด APK และเปิดตัวติดตั้ง Android โดยให้ผู้ใช้ยืนยัน',
+          'การอัปเดตทับแอปเดิมต้องใช้ใบรับรองลายเซ็นเดียวกันทุกเวอร์ชัน',
         ]),
       ],
     );
