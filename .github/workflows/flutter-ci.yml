@@ -27,13 +27,29 @@ jobs:
       - name: Generate Flutter Android platform
         run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
 
+      - name: Set Android compile SDK to 36 for document picker
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
+          if not candidates:
+              raise SystemExit('Android app Gradle file was not generated')
+          path = candidates[0]
+          text = path.read_text()
+          updated = text.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+          updated = updated.replace('compileSdkVersion flutter.compileSdkVersion', 'compileSdkVersion 36')
+          if updated == text and 'compileSdk = 36' not in text and 'compileSdkVersion 36' not in text:
+              raise SystemExit(f'Could not update compileSdk in {path}')
+          path.write_text(updated)
+          print(f'Configured {path} to compile against Android API 36')
+          PY
       - name: Enable network access for release update checks
         run: |
           python3 - <<'PY'
           from pathlib import Path
           path = Path('android/app/src/main/AndroidManifest.xml')
           text = path.read_text()
-          permission = '    <uses-permission android:name="android.permission.INTERNET" />\n'
+          permission = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
           if 'android.permission.INTERNET' not in text:
               text = text.replace('<application', permission + '    <application', 1)
               path.write_text(text)
@@ -53,7 +69,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.0-no-login-android-apk
+          name: Financial-Audit-AI-2.5-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
@@ -70,6 +86,22 @@ jobs:
           cache: true
       - name: Generate Android platform
         run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
+      - name: Set Android compile SDK to 36 for document picker
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = list(Path('android/app').glob('build.gradle')) + list(Path('android/app').glob('build.gradle.kts'))
+          if not candidates:
+              raise SystemExit('Android app Gradle file was not generated')
+          path = candidates[0]
+          text = path.read_text()
+          updated = text.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+          updated = updated.replace('compileSdkVersion flutter.compileSdkVersion', 'compileSdkVersion 36')
+          if updated == text and 'compileSdk = 36' not in text and 'compileSdkVersion 36' not in text:
+              raise SystemExit(f'Could not update compileSdk in {path}')
+          path.write_text(updated)
+          print(f'Configured {path} to compile against Android API 36')
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Reclaim runner disk space for Android emulator
