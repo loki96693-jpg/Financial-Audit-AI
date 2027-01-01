@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:file_picker/file_picker.dart';
 import 'audit_engine.dart';
 import 'document_audit_service.dart';
@@ -20,12 +21,20 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.6',
+      title: 'Financial Audit AI 2.7',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B87)),
-        scaffoldBackgroundColor: const Color(0xFFF4F7FA),
+        scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8E0E8))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8E0E8))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF176B87), width: 1.5)),
+        ),
         appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: navy),
         cardTheme: CardThemeData(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
       ),
@@ -55,7 +64,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Financial Audit AI 2.6',
+              'Financial Audit AI 2.7',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -80,7 +89,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           labelType: NavigationRailLabelType.all,
           destinations: [for (var i = 0; i < pages.length; i++) NavigationRailDestination(icon: Icon(icons[i]), label: Text(pages[i]))],
         ),
-        Expanded(child: _page()),
+        Expanded(child: _page().animate(key: ValueKey(selected)).fadeIn(duration: 180.ms).slideY(begin: 0.015, end: 0)),
       ]),
       bottomNavigationBar: wide ? null : NavigationBar(
         selectedIndex: selected,
@@ -316,7 +325,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'xlsx', 'csv', 'jpg', 'jpeg', 'png'],
+        allowedExtensions: ['pdf', 'xlsx', 'csv', 'docx', 'txt', 'json', 'xml', 'jpg', 'jpeg', 'png'],
         allowMultiple: true,
         withData: false,
       );
@@ -345,7 +354,9 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   IconData _fileIcon(String name) {
     final ext = name.split('.').last.toLowerCase();
     if (ext == 'pdf') return Icons.picture_as_pdf_outlined;
-    if (['xlsx', 'xls', 'csv'].contains(ext)) return Icons.table_chart_outlined;
+    if (['xlsx', 'xls', 'csv', 'json', 'xml'].contains(ext)) return Icons.table_chart_outlined;
+    if (ext == 'docx') return Icons.article_outlined;
+    if (ext == 'txt') return Icons.text_snippet_outlined;
     return Icons.image_outlined;
   }
 
@@ -353,7 +364,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
     Text('คลังเอกสาร', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
     const SizedBox(height: 8),
-    const Text('นำเข้าไฟล์ต้นฉบับเพื่อเตรียมจัดชุดเอกสารตรวจสอบ รองรับ PDF, Excel .xlsx, CSV และภาพ JPG/PNG'),
+    const Text('นำเข้าเอกสารได้หลายรูปแบบ: PDF, Excel .xlsx, CSV, Word .docx, TXT, JSON, XML และภาพ JPG/PNG'),
     SegmentedButton<int>(
       segments: const [
         ButtonSegment(value: 0, icon: Icon(Icons.folder_open_outlined), label: Text('นำเข้าเอกสาร')),
@@ -426,6 +437,8 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       'ตรวจ CSV และ Excel: อ่านหัวตารางและกระทบยอดข้อมูลในแถวที่มีฟิลด์ครบ',
       'ตรวจ PDF: ดึงข้อความจากหน้าเอกสารและค้นหาป้ายกำกับยอดเงินภาษาไทย/อังกฤษ',
       'ตรวจ JPG/PNG: OCR ข้อความและตัวเลข โดยรุ่นนี้รองรับภาษาอังกฤษ/ตัวเลขเป็นหลัก',
+      'ตรวจ DOCX, TXT และ XML: ดึงข้อความเพื่อค้นหาป้ายกำกับยอดเงิน',
+      'ตรวจ JSON: อ่านคู่คีย์และตัวเลขที่ตรงกับชื่อรายการทางการเงิน',
       'ไฟล์ที่อ่านข้อมูลไม่ครบจะถูกรายงานแยก ไม่ถือว่าผ่านการตรวจ',
       'ไฟล์ที่เลือกยังไม่ถูกอัปโหลดหรือบันทึกถาวร',
     ]),
