@@ -15,6 +15,7 @@ FinancialAuditInput sample({
   double equityMovements = 20,
   double closingEquity = 100,
   Set<String>? documents,
+  double tolerance = 0.01,
 }) => FinancialAuditInput(
   assets: assets,
   liabilities: liabilities,
@@ -29,6 +30,7 @@ FinancialAuditInput sample({
   equityMovements: equityMovements,
   closingEquity: closingEquity,
   documentsReceived: documents ?? requiredFinancialDocuments.toSet(),
+  tolerance: tolerance,
 );
 
 void main() {
@@ -66,6 +68,24 @@ void main() {
   test('accepts differences within tolerance', () {
     final result = runFinancialAudit(sample(assets: 150.005));
     expect(result.findings.where((finding) => finding.code == 'BS_NOT_BALANCED'), isEmpty);
+  });
+
+  test('rejects negative or non-finite tolerance', () {
+    expect(
+      () => runFinancialAudit(sample(tolerance: -0.01)),
+      throwsArgumentError,
+    );
+    expect(
+      () => runFinancialAudit(sample(tolerance: double.nan)),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects non-finite financial amounts', () {
+    expect(
+      () => runFinancialAudit(sample(assets: double.infinity)),
+      throwsArgumentError,
+    );
   });
 
   test('reports expected and actual values for exceptions', () {
