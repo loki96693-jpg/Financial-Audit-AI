@@ -1,8 +1,8 @@
-name: Flutter Web and Android CI
+name: Flutter Android APK and Web CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,6 +23,11 @@ jobs:
           channel: stable
           cache: true
 
+      # The repository started with a native Android scaffold, not Flutter's
+      # android/ host project. Generate the Flutter Android host before building.
+      - name: Generate Flutter Android platform
+        run: flutter create --platforms=android --org com.financialaudit --project-name financial_audit_ai .
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -32,22 +37,22 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Build website
-        run: flutter build web --release
-
       - name: Build Android APK
         run: flutter build apk --release
 
-      - name: Upload web build
-        uses: actions/upload-artifact@v4
-        with:
-          name: website-build
-          path: build/web
-          retention-days: 7
+      - name: Build Flutter Web
+        run: flutter build web --release
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: Financial-Audit-AI-2.0-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload Flutter Web
+        uses: actions/upload-artifact@v4
+        with:
+          name: financial-audit-ai-2.0-web
+          path: build/web
           retention-days: 7
