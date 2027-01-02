@@ -251,7 +251,7 @@ class DocumentAuditService {
       'equityMovements': ['equity movements', 'changes in equity', 'รายการเคลื่อนไหวสุทธิ'],
       'closingEquity': ['closing equity', 'equity at end', 'ส่วนของเจ้าของปลายงวด'],
     };
-    final amountPattern = RegExp(r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?(\(?-?\d[\d,]*(?:\.\d+)?\)?)', caseSensitive: false);
+    final amountPattern = RegExp(r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?(\(?-?\d[\d,]*(?:\.\d+)?\)?)(?:\s*(?:฿|THB|USD|\$))?', caseSensitive: false);
     for (final line in const LineSplitter().convert(text)) {
       final separator = line.indexOf(RegExp(r'[:=]'));
       final rawLabel = separator >= 0 ? line.substring(0, separator) : line;
