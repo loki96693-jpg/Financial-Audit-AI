@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:file_picker/file_picker.dart';
 import 'audit_engine.dart';
-import 'csv_statement_parser.dart';
-import 'csv_audit_adapter.dart';
+import 'document_audit_service.dart';
 import 'version_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -21,12 +21,20 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.5',
+      title: 'Financial Audit AI 2.7',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B87)),
-        scaffoldBackgroundColor: const Color(0xFFF4F7FA),
+        scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8E0E8))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8E0E8))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF176B87), width: 1.5)),
+        ),
         appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: navy),
         cardTheme: CardThemeData(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
       ),
@@ -56,7 +64,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Financial Audit AI 2.5',
+              'Financial Audit AI 2.7',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -81,7 +89,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           labelType: NavigationRailLabelType.all,
           destinations: [for (var i = 0; i < pages.length; i++) NavigationRailDestination(icon: Icon(icons[i]), label: Text(pages[i]))],
         ),
-        Expanded(child: _page()),
+        Expanded(child: _page().animate(key: ValueKey(selected)).fadeIn(duration: 180.ms).slideY(begin: 0.015, end: 0)),
       ]),
       bottomNavigationBar: wide ? null : NavigationBar(
         selectedIndex: selected,
@@ -278,76 +286,38 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   final List<PlatformFile> _files = <PlatformFile>[];
   bool _picking = false;
   String? _error;
-  final Map<String, CsvStatementParseResult> _csvResults = {};
-  final Map<String, String> _csvErrors = {};
   bool _automaticRunning = false;
   String? _automaticSummary;
 
   Future<void> _runAutomaticAudit() async {
     if (_files.isEmpty || _automaticRunning) return;
-    setState(() {
-      _automaticRunning = true;
-      _automaticSummary = null;
-    });
-
-    var csvPassed = 0;
-    var csvFailed = 0;
-    var unsupported = 0;
-    final problems = <String>[];
-
+    setState(() { _automaticRunning = true; _automaticSummary = null; });
+    final service = DocumentAuditService();
+    final reports = <DocumentAuditReport>[];
     for (final file in List<PlatformFile>.from(_files)) {
-      final extension = file.name.split('.').last.toLowerCase();
-      if (extension != 'csv') {
-        unsupported++;
-        problems.add('${file.name}: ยังไม่รองรับการอ่านและตรวจเนื้อหาไฟล์อัตโนมัติ');
-        continue;
-      }
-
-      await _analyzeCsv(file);
-      if (!mounted) return;
-      final parsed = _csvResults[file.name];
-      if (parsed == null) {
-        csvFailed++;
-        problems.add('${file.name}: ${_csvErrors[file.name] ?? 'อ่านไฟล์ไม่สำเร็จ'}');
-        continue;
-      }
-      try {
-        final results = parsed.rows.map(auditCsvStatementRow).toList();
-        if (results.isEmpty) {
-          csvFailed++;
-          problems.add('${file.name}: ไม่พบแถวข้อมูลสำหรับตรวจสอบ');
-        } else {
-          csvPassed += results.where((result) => result.passed).length;
-          csvFailed += results.where((result) => !result.passed).length;
-        }
-      } catch (error) {
-        csvFailed++;
-        problems.add('${file.name}: $error');
-      }
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _automaticSummary =
-          'ตรวจสอบแถว CSV ผ่าน ${csvPassed} แถว • พบข้อยกเว้น/อ่านไม่สำเร็จ ${csvFailed} แถว • ไฟล์ชนิดอื่นที่ยังตรวจเนื้อหาไม่ได้ ${unsupported} ไฟล์'
-          '${problems.isEmpty ? '' : '\n\nรายละเอียด:\n${problems.join('\n')}'}';
-      _automaticRunning = false;
-    });
-  }
-
-  Future<void> _analyzeCsv(PlatformFile file) async {
-    setState(() { _csvErrors.remove(file.name); });
-    try {
       final path = file.path;
       if (path == null) {
-        throw const CsvStatementParseException('ไม่สามารถเข้าถึงตำแหน่งไฟล์บนอุปกรณ์ได้');
+        reports.add(DocumentAuditReport(fileName: file.name, format: 'unknown',
+          checkedRows: 0, findings: const [], messages: const ['ไม่สามารถเข้าถึงไฟล์บนอุปกรณ์ได้']));
+      } else {
+        reports.add(await service.auditFile(path, file.name));
       }
-      final source = await File(path).readAsString(encoding: utf8);
-      final parsed = CsvFinancialStatementParser().parse(source);
-      if (mounted) setState(() { _csvResults[file.name] = parsed; _csvErrors.remove(file.name); });
-    } catch (error) {
-      if (mounted) setState(() { _csvResults.remove(file.name); _csvErrors[file.name] = error.toString(); });
+      if (!mounted) return;
+      setState(() {
+        final passed = reports.where((r) => r.checkedRows > 0 && r.findings.isEmpty).length;
+        final flagged = reports.where((r) => r.findings.isNotEmpty).length;
+        final unreadable = reports.where((r) => r.checkedRows == 0).length;
+        _automaticSummary = 'ประมวลผลแล้ว ${reports.length}/${_files.length} ไฟล์\n'
+          'ไม่พบข้อยกเว้นตามกฎที่ตรวจ: $passed ไฟล์ • พบข้อยกเว้น: $flagged ไฟล์ • อ่านข้อมูลไม่ครบ/ไม่ได้: $unreadable ไฟล์\n\n'
+          + reports.map((r) {
+            final status = r.checkedRows == 0 ? 'อ่านข้อมูลไม่ครบ' : (r.findings.isEmpty ? 'ไม่พบข้อยกเว้น' : 'พบรายการให้ตรวจสอบ');
+            return '${r.fileName} [${r.format}] — $status; ตรวจได้ ${r.checkedRows} แถว'
+              + (r.findings.isEmpty ? '' : '\nข้อสังเกต: ${r.findings.join(' | ')}')
+              + (r.messages.isEmpty ? '' : '\nหมายเหตุ: ${r.messages.join(' | ')}');
+          }).join('\n\n');
+      });
     }
+    if (mounted) setState(() => _automaticRunning = false);
   }
 
   Future<void> _pickDocuments() async {
@@ -355,7 +325,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png'],
+        allowedExtensions: ['pdf', 'xlsx', 'csv', 'docx', 'txt', 'json', 'xml', 'jpg', 'jpeg', 'png'],
         allowMultiple: true,
         withData: false,
       );
@@ -384,7 +354,9 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   IconData _fileIcon(String name) {
     final ext = name.split('.').last.toLowerCase();
     if (ext == 'pdf') return Icons.picture_as_pdf_outlined;
-    if (['xlsx', 'xls', 'csv'].contains(ext)) return Icons.table_chart_outlined;
+    if (['xlsx', 'xls', 'csv', 'json', 'xml'].contains(ext)) return Icons.table_chart_outlined;
+    if (ext == 'docx') return Icons.article_outlined;
+    if (ext == 'txt') return Icons.text_snippet_outlined;
     return Icons.image_outlined;
   }
 
@@ -392,7 +364,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
     Text('คลังเอกสาร', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
     const SizedBox(height: 8),
-    const Text('นำเข้าไฟล์ต้นฉบับเพื่อเตรียมจัดชุดเอกสารตรวจสอบ รองรับ PDF, Excel, CSV และภาพ JPG/PNG'),
+    const Text('นำเข้าเอกสารได้หลายรูปแบบ: PDF, Excel .xlsx, CSV, Word .docx, TXT, JSON, XML และภาพ JPG/PNG'),
     SegmentedButton<int>(
       segments: const [
         ButtonSegment(value: 0, icon: Icon(Icons.folder_open_outlined), label: Text('นำเข้าเอกสาร')),
@@ -431,10 +403,8 @@ class _DocumentsPageState extends State<_DocumentsPage> {
             leading: Icon(_fileIcon(_files[i].name)),
             title: Text(_files[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text('${_sizeLabel(_files[i].size)} • รอการประมวลผล'),
-            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _csvResults.remove(_files[i].name); _csvErrors.remove(_files[i].name); _files.removeAt(i); })),
+            trailing: IconButton(tooltip: 'นำออก', icon: const Icon(Icons.close), onPressed: () => setState(() { _files.removeAt(i); _automaticSummary = null; })),
           ),
-          if (_files[i].name.toLowerCase().endsWith('.csv'))
-            const Padding(padding: EdgeInsets.only(left: 72, right: 12, bottom: 10), child: Text('ไฟล์ CSV จะประมวลผลในส่วนตรวจสอบอัตโนมัติ')),
           if (i != _files.length - 1) const Divider(height: 1),
         ],
       ])),
@@ -464,10 +434,12 @@ class _DocumentsPageState extends State<_DocumentsPage> {
     const SizedBox(height: 12),
     const _SectionCard(title: 'สถานะความสามารถ', items: [
       'นำเข้าและแสดงรายการไฟล์จากอุปกรณ์: พร้อมใช้งาน',
-      'ปุ่มตรวจสอบอัตโนมัติ: ประมวลผล CSV ที่รองรับในครั้งเดียว และแจ้งไฟล์ที่ยังไม่รองรับ',
-      'อ่าน CSV และกระทบยอดสมการบัญชี 4 รายการ: ทดลองใช้งานได้',
-      'อ่าน PDF/Excel และ OCR ภาพ: อยู่ระหว่างพัฒนา',
-      'ดึงเลขหน้า บรรทัด และยอดเงินอัตโนมัติ: ยังไม่เปิดใช้งาน',
+      'ตรวจ CSV และ Excel: อ่านหัวตารางและกระทบยอดข้อมูลในแถวที่มีฟิลด์ครบ',
+      'ตรวจ PDF: ดึงข้อความจากหน้าเอกสารและค้นหาป้ายกำกับยอดเงินภาษาไทย/อังกฤษ',
+      'ตรวจ JPG/PNG: OCR ข้อความและตัวเลข โดยรุ่นนี้รองรับภาษาอังกฤษ/ตัวเลขเป็นหลัก',
+      'ตรวจ DOCX, TXT และ XML: ดึงข้อความเพื่อค้นหาป้ายกำกับยอดเงิน',
+      'ตรวจ JSON: อ่านคู่คีย์และตัวเลขที่ตรงกับชื่อรายการทางการเงิน',
+      'ไฟล์ที่อ่านข้อมูลไม่ครบจะถูกรายงานแยก ไม่ถือว่าผ่านการตรวจ',
       'ไฟล์ที่เลือกยังไม่ถูกอัปโหลดหรือบันทึกถาวร',
     ]),
   ]);

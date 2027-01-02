@@ -10,7 +10,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const FinancialAuditApp());
-    expect(find.text('Financial Audit AI 2.5'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Financial Audit AI 2.7'), findsOneWidget);
     expect(find.text('ศูนย์ควบคุมการตรวจสอบ'), findsOneWidget);
     expect(find.text('เริ่มตรวจสอบชุดงบการเงิน'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -44,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('คลังเอกสาร'), findsOneWidget);
     expect(find.text('เลือกไฟล์เอกสาร'), findsOneWidget);
-    expect(find.textContaining('PDF, Excel, CSV'), findsOneWidget);
+    expect(find.textContaining('นำเข้าเอกสารได้หลายรูปแบบ: PDF, Excel .xlsx, CSV, Word .docx, TXT, JSON, XML และภาพ JPG/PNG'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
