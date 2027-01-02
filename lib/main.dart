@@ -441,7 +441,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final line in _automaticSummary!.split('\\n'))
+              for (final line in _automaticSummary!.split('\n'))
                 if (line.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
