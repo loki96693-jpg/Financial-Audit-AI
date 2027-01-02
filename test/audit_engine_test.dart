@@ -88,6 +88,16 @@ void main() {
     );
   });
 
+  test('rejects overflow in derived financial calculations', () {
+    expect(
+      () => runFinancialAudit(sample(
+        liabilities: double.maxFinite,
+        equity: double.maxFinite,
+      )),
+      throwsArgumentError,
+    );
+  });
+
   test('reports expected and actual values for exceptions', () {
     final finding = runFinancialAudit(sample(assets: 140)).findings.single;
     expect(finding.code, 'BS_NOT_BALANCED');
