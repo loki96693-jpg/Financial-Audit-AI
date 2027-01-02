@@ -17,7 +17,7 @@ void main() {
   });
 
   test('ignores period metadata without reporting it as an unknown amount column', () {
-    final result = parser.parse('period,Revenue,Expenses\\nFY2026,1000,700');
+    final result = parser.parse('period,Revenue,Expenses\nFY2026,1000,700');
     expect(result.rows, hasLength(1));
     expect(result.rows.single.values, {'revenue': 1000, 'expenses': 700});
     expect(result.unmappedHeaders, isEmpty);
