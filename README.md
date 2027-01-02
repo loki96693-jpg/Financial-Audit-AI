@@ -1,31 +1,59 @@
-# Cloud Web + Android Starter
+# Financial Audit AI 2.0 — Android APK
 
-A free-first Flutter starter for a responsive website and Android application.
+Financial Audit AI is now focused on the Android APK only. The website build and React web CI have been retired.
 
-## Stack
-- Flutter (Dart): shared web and Android UI
-- GitHub: source control
-- GitHub Actions: automated build and test
-- SQLite can be added for local/offline data; a hosted database is not included because truly free hosting is not guaranteed.
+## Android app
 
-## Build outputs
-Every push to `main` runs the workflow in `.github/workflows/flutter-ci.yml`:
-- Flutter Web build
-- Android release APK build
-- Uploads both outputs as GitHub Actions artifacts
+- Flutter-based Android application
+- No login screen
+- APK build and automated tests run in GitHub Actions
+- In-app **ตรวจสอบอัปเดต** checks the latest GitHub Release
+- When a newer APK is published, the app opens its download page so the user can download and install the update
 
-## Open the artifacts
-GitHub repository → Actions → latest successful workflow → Artifacts.
+## Build locally
 
-## Local development
-Install Flutter SDK, then run:
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d chrome
 flutter build apk --release
 ```
 
-## Website publishing
-GitHub Pages on GitHub Free requires a public repository. This repository is currently private, so the workflow builds the website and stores it as an artifact without changing repository visibility. To publish publicly, review the source for secrets first, then change repository visibility and enable Pages.
+APK output:
+
+`build/app/outputs/flutter-apk/app-release.apk`
+
+## Automated APK build
+
+Open the [Android APK CI workflow](../../actions/workflows/flutter-ci.yml). Download the APK artifact from a successful run.
+
+## Publish an update
+
+1. Update the `version:` value in `pubspec.yaml` (for example, `2.0.1+2`).
+2. Commit the change to the release branch.
+3. Create and push a version tag matching the app version, for example:
+
+```bash
+git tag v2.0.1
+git push origin v2.0.1
+```
+
+4. GitHub Actions builds the release APK and attaches it to GitHub Releases.
+5. In the installed app, open Settings and tap **ตรวจสอบอัปเดต**.
+
+The update checker compares the installed app version with the latest GitHub Release and looks for an APK asset. The app does not silently install updates: Android requires the user to approve installation. Depending on Android settings, the user may need to allow installing unknown apps for the browser or file manager used to open the APK.
+
+## Version 2.1.0 — offline audit workflow
+
+- Added on-device rule checks for the balance sheet, income statement, cash flow statement and changes in equity.
+- Added a required-document checklist and expected-versus-actual exception details.
+- Added automated unit and widget tests for the offline audit flow.
+- This version uses manually entered totals. PDF/XLSX/image ingestion, OCR, automatic ledger extraction, report export and AI chat are not yet connected to the Android app.
+
+## Backend and audit engine
+
+The repository retains the FastAPI audit engine and its automated tests as supporting components for future Android integration. The current Flutter screens are still an early milestone; not all document import, OCR, audit, and report functions are connected to the backend yet.
+
+## License
+
+Original project code is licensed under MIT. Third-party packages and future integrated repositories retain their own licenses. See [docs/OPEN_SOURCE_LICENSES.md](docs/OPEN_SOURCE_LICENSES.md).
