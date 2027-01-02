@@ -55,7 +55,7 @@ void main() {
 
   test('parses currency codes and symbols with accounting negatives', () {
     final result = parser.parse(
-      'Revenue,Expenses,Net Income,Assets\\n'
+      'Revenue,Expenses,Net Income,Assets\n'
       '"THB 1,500","USD (250)","$(100)","฿2,000"',
     );
     expect(result.rows.single.values['revenue'], 1500);
@@ -65,9 +65,9 @@ void main() {
   });
 
   test('rejects non-finite and malformed currency values', () {
-    expect(() => parser.parse('Revenue\\nNaN'),
+    expect(() => parser.parse('Revenue\nNaN'),
         throwsA(isA<CsvStatementParseException>()));
-    expect(() => parser.parse('Revenue\\nTHB 12abc'),
+    expect(() => parser.parse('Revenue\nTHB 12abc'),
         throwsA(isA<CsvStatementParseException>()));
   });
 
