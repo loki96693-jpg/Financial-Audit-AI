@@ -265,7 +265,55 @@ class DocumentAuditService {
       'equityMovements': ['equity movements', 'changes in equity', 'รายการเคลื่อนไหวสุทธิ'],
       'closingEquity': ['closing equity', 'equity at end', 'ส่วนของเจ้าของปลายงวด'],
     };
-    final amountPattern = RegExp(r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?(\(?-?\d[\d,]*(?:\.\d+)?\)?)(?:\s*(?:฿|THB|USD|\$))?', caseSensitive: false);
+    // Require a complete amount token: reject trailing garbage, malformed thousands separators,
+    // and unbalanced accounting parentheses instead of silently truncating a value.
+    final amountPattern = RegExp(
+      r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?'
+      r'(\(\s*\d+(?:,\d{3})*(?:\.\d+)?\s*\)|-?\d+(?:,\d{3})*(?:\.\d+)?)'
+      r'(?:\s*(?:฿|THB|USD|\$))?\s*
+    for (final line in const LineSplitter().convert(text)) {
+      final separator = line.indexOf(RegExp(r'[:=]'));
+      final rawLabel = separator >= 0 ? line.substring(0, separator) : line;
+      final normalized = _normalizeLabel(rawLabel);
+      if (normalized.isEmpty) continue;
+      for (final entry in labels.entries) {
+        final matched = entry.value.any((label) =>
+            normalized == _normalizeLabel(label));
+        if (!matched) continue;
+        final amountText = separator >= 0 ? line.substring(separator + 1) : '';
+        final match = amountPattern.firstMatch(amountText);
+        if (match == null) {
+          messages.add('$location: พบหัวข้อ ${entry.key} แต่ไม่พบจำนวนเงินในบรรทัด');
+          break;
+        }
+        final raw = match.group(1)!.replaceAll(',', '');
+        var amount = double.tryParse(raw.replaceAll('(', '').replaceAll(')', ''));
+        if (amount != null && amount.isFinite) {
+          if (raw.startsWith('(')) amount = -amount.abs();
+          values[entry.key] = amount;
+        }
+        break;
+      }
+    }
+  }
+
+  DocumentAuditReport _auditExtracted(String name, String format,
+      Map<String, double> values, List<String> messages) {
+    final missing = csvAuditRequiredFields.where((field) => !values.containsKey(field)).toList();
+    if (missing.isNotEmpty) {
+      messages.add('ข้อมูลที่ดึงได้ไม่ครบสำหรับการกระทบยอด: ${missing.join(', ')}');
+      return DocumentAuditReport(fileName: name, format: format, checkedRows: 0,
+        findings: const [], messages: messages);
+    }
+    final result = auditCsvStatementRow(CsvStatementRow(sourceRow: 1, values: values));
+    return DocumentAuditReport(fileName: name, format: format, checkedRows: 1,
+      findings: result.findings.map((finding) => '${finding.title} — ${finding.detail}').toList(),
+      messages: messages);
+  }
+}
+,
+      caseSensitive: false,
+    );
     for (final line in const LineSplitter().convert(text)) {
       final separator = line.indexOf(RegExp(r'[:=]'));
       final rawLabel = separator >= 0 ? line.substring(0, separator) : line;
