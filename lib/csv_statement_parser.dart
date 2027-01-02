@@ -117,16 +117,101 @@ class CsvFinancialStatementParser {
       .replaceAll(RegExp(r'\s+'), ' ');
 
   double? _parseAmount(String value) {
-    var cleaned = value.replaceAll(',', '').replaceAll(' ', '');
+    var cleaned = value.trim().replaceAll(',', '').replaceAll(RegExp(r'\\s+'), '');
     var negative = false;
     if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
       negative = true;
       cleaned = cleaned.substring(1, cleaned.length - 1);
     }
-    if (cleaned.startsWith('฿')) cleaned = cleaned.substring(1);
-    if (cleaned.endsWith('฿')) cleaned = cleaned.substring(0, cleaned.length - 1);
+    // Currency markers are accepted only at the edges; arbitrary text is
+    // rejected so descriptions cannot silently become numeric values.
+    cleaned = cleaned.replaceFirst(RegExp(r'^(?:฿|THB|USD|\\$)', caseSensitive: false), '');
+    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\\$)
+
+  List<List<String>> _decode(String source) {
+    final rows = <List<String>>[];
+    var row = <String>[];
+    final cell = StringBuffer();
+    var quoted = false;
+    for (var i = 0; i < source.length; i++) {
+      final char = source[i];
+      if (char == '"') {
+        if (quoted && i + 1 < source.length && source[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (char == ',' && !quoted) {
+        row.add(cell.toString());
+        cell.clear();
+      } else if ((char == '\n' || char == '\r') && !quoted) {
+        if (char == '\r' && i + 1 < source.length && source[i + 1] == '\n') i++;
+        row.add(cell.toString());
+        cell.clear();
+        rows.add(row);
+        row = <String>[];
+      } else {
+        cell.write(char);
+      }
+    }
+    if (quoted) {
+      throw const CsvStatementParseException('เครื่องหมายอัญประกาศในไฟล์ CSV ไม่ครบคู่');
+    }
+    if (cell.isNotEmpty || row.isNotEmpty) {
+      row.add(cell.toString());
+      rows.add(row);
+    }
+    return rows;
+  }
+}
+, caseSensitive: false), '');
+    if (cleaned.startsWith('-')) {
+      negative = !negative;
+      cleaned = cleaned.substring(1);
+    }
+    if (!RegExp(r'^\\d+(?:\\.\\d+)?
+
+  List<List<String>> _decode(String source) {
+    final rows = <List<String>>[];
+    var row = <String>[];
+    final cell = StringBuffer();
+    var quoted = false;
+    for (var i = 0; i < source.length; i++) {
+      final char = source[i];
+      if (char == '"') {
+        if (quoted && i + 1 < source.length && source[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (char == ',' && !quoted) {
+        row.add(cell.toString());
+        cell.clear();
+      } else if ((char == '\n' || char == '\r') && !quoted) {
+        if (char == '\r' && i + 1 < source.length && source[i + 1] == '\n') i++;
+        row.add(cell.toString());
+        cell.clear();
+        rows.add(row);
+        row = <String>[];
+      } else {
+        cell.write(char);
+      }
+    }
+    if (quoted) {
+      throw const CsvStatementParseException('เครื่องหมายอัญประกาศในไฟล์ CSV ไม่ครบคู่');
+    }
+    if (cell.isNotEmpty || row.isNotEmpty) {
+      row.add(cell.toString());
+      rows.add(row);
+    }
+    return rows;
+  }
+}
+).hasMatch(cleaned)) return null;
     final amount = double.tryParse(cleaned);
-    if (amount == null) return null;
+    if (amount == null || !amount.isFinite) return null;
     return negative ? -amount.abs() : amount;
   }
 
