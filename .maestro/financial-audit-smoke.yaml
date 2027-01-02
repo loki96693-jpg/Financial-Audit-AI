@@ -16,9 +16,11 @@ appId: com.financialaudit.financial_audit_ai
 - assertVisible: "ไฟล์ที่เลือก (1)"
 - tapOn: "ตรวจอัตโนมัติ"
 - tapOn: "ตรวจสอบอัตโนมัติทั้งชุด"
-- extendedWaitUntil:
-    visible: "ประมวลผลแล้ว 1/1 ไฟล์"
+- scrollUntilVisible:
+    element: "ประมวลผลแล้ว 1/1 ไฟล์"
+    direction: DOWN
     timeout: 60000
+- assertVisible: "ประมวลผลแล้ว 1/1 ไฟล์"
 - assertVisible: "พบรายการให้ตรวจสอบ"
 - assertVisible: "งบแสดงฐานะการเงินไม่สมดุล"
 - assertVisible: "กำไรสุทธิไม่ตรงกับรายได้หักค่าใช้จ่าย"
