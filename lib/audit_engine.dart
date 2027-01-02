@@ -93,6 +93,12 @@ AuditResult runFinancialAudit(FinancialAuditInput input) {
   final findings = <AuditFinding>[];
 
   void compare(String code, String title, String detail, double expected, double actual) {
+    // Finite source values can still overflow when combined (for example,
+    // liabilities + equity). Never report an infinite derived amount as an
+    // audit expectation; fail explicitly so the caller can correct the input.
+    if (!expected.isFinite || !actual.isFinite) {
+      throw ArgumentError('ยอดเงินที่คำนวณได้เกินขอบเขตตัวเลขที่รองรับ: $code');
+    }
     if ((expected - actual).abs() > input.tolerance) {
       findings.add(AuditFinding(
         code: code,
