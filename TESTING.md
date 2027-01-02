@@ -5,7 +5,7 @@
 The feature branch runs these checks in GitHub Actions:
 
 1. `flutter analyze --no-fatal-infos` — static analysis and lint checks.
-2. `flutter test` — parser, audit-engine, document extraction, widget regression, and a 10,000-row CSV stress benchmark. The benchmark logs elapsed time without a hardware-dependent pass/fail threshold.
+2. `flutter test` — parser, audit-engine, document extraction, widget regression, and a 10,000-row CSV stress benchmark. The benchmark logs elapsed time without a hardware-dependent pass/fail threshold. Run this branch through the Android CI workflow before release.
 3. Android Emulator integration test — verifies the Flutter app launches and renders the dashboard on API 34.
 4. Maestro CLI 2.14.0 smoke flow — installs and launches the debug APK, navigates to Documents, Audit, and Reports, and asserts the expected screen labels.
 5. Security workflows — dependency and repository filesystem checks.
