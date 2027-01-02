@@ -438,7 +438,17 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: SelectableText(_automaticSummary!),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final line in _automaticSummary!.split('\\n'))
+                if (line.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SelectableText(line),
+                  ),
+            ],
+          ),
         ),
       ),
     ],
