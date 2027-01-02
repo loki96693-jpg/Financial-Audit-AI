@@ -300,7 +300,18 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         reports.add(DocumentAuditReport(fileName: file.name, format: 'unknown',
           checkedRows: 0, findings: const [], messages: const ['ไม่สามารถเข้าถึงไฟล์บนอุปกรณ์ได้']));
       } else {
-        reports.add(await service.auditFile(path, file.name));
+        try {
+          reports.add(await service.auditFile(path, file.name));
+        } catch (error) {
+          // Keep the batch alive if one decoder/isolate fails unexpectedly.
+          reports.add(DocumentAuditReport(
+            fileName: file.name,
+            format: file.name.split('.').last.toUpperCase(),
+            checkedRows: 0,
+            findings: const [],
+            messages: ['ประมวลผลไฟล์ไม่สำเร็จ: $error'],
+          ));
+        }
       }
       if (!mounted) return;
       setState(() {
