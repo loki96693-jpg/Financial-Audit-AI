@@ -11,6 +11,22 @@ The feature branch runs these checks in GitHub Actions:
 5. Security workflows — dependency and repository filesystem checks.
 6. Release APK build — confirms the Android release variant compiles and is archived by CI.
 
+## Performance profiling
+
+Use Flutter DevTools and Android Studio Profiler against a profile build; debug-mode timings are not representative.
+
+1. Build and install a profile APK: `flutter build apk --profile`.
+2. Run the app on a physical Android device and connect Flutter DevTools.
+3. Record startup and navigation frame timings in the Performance view; inspect jank and slow frames.
+4. Use the Memory view / Android Studio Profiler to observe heap growth while importing and auditing a representative large document set.
+5. Record CPU and memory during repeated import, audit, navigation, and report-view operations. Compare the same device and dataset between builds.
+
+Performance acceptance targets for the next optimization pass (targets, not measured results):
+- No crash, ANR, or unbounded memory growth during repeated workflows.
+- No sustained UI-thread work during file parsing; move expensive parsing/OCR off the UI isolate if profiling shows frame stalls.
+- Keep interaction frame times near 16 ms on 60 Hz devices; investigate repeated frames above 32 ms.
+- Report APK size, cold-start time, peak memory, and p50/p95 frame time with device model and Android version.
+
 ## Manual Android device acceptance checklist
 
 Run this checklist on a physical Android device before calling a release ready:
@@ -27,13 +43,16 @@ Run this checklist on a physical Android device before calling a release ready:
 ## Known verification limits
 
 - Emulator tests are not a substitute for testing on multiple physical Android devices.
-- The current OCR recognizer is Latin-focused; Thai OCR accuracy is not validated.
+- Emulator smoke tests currently use screen-relative taps for bottom navigation; verify accessibility labels on physical devices separately.
+- The OCR recognizer is Latin-focused; Thai OCR accuracy is not validated.
 - Scanned/image-only PDFs do not yet have a dedicated OCR fallback.
-- The current document extraction is label-and-amount based, not a full accounting-document understanding engine. It must not be treated as an audit opinion.
+- Document extraction is label-and-amount based, not a full accounting-document understanding engine. It must not be treated as an audit opinion.
 - In-app update installation cannot be considered production-ready until release signing continuity is configured and tested.
 
 ## Recommended external tools
 
+- [Flutter DevTools](https://docs.flutter.dev/tools/devtools) for frame, CPU, memory, and network profiling.
+- [Android Studio Profiler](https://developer.android.com/studio/profile) for Android CPU, memory, and energy profiling.
 - [Maestro](https://maestro.dev/) for black-box UI automation on Android emulators and physical Android devices.
 - [Android Studio Emulator](https://developer.android.com/studio/run/emulator) for repeatable API/device testing.
 - [Firebase Test Lab](https://firebase.google.com/docs/test-lab) for additional device-matrix testing when a Firebase project and quota are available.
