@@ -169,7 +169,7 @@ jobs:
             flutter build apk --debug
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             mkdir -p artifacts/emulator-screen
-            maestro test .maestro/financial-audit-smoke.yaml
+            adb push test/fixtures/financial_statement_test.csv /sdcard/Download/Financial-Audit-AI-test.csv\n            adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Financial-Audit-AI-test.csv || true\n            maestro test .maestro/financial-audit-smoke.yaml
             adb exec-out screencap -p > artifacts/emulator-screen/final-report-screen.png
       - name: Upload Android emulator screen evidence
         if: always()
