@@ -184,6 +184,33 @@ closingEquity: 100
     expect(report.messages.any((message) => message.contains('ไม่พบจำนวนเงิน')), isTrue);
   });
 
+
+  test('rejects malformed separators and unbalanced accounting negatives', () async {
+    const invalidAmounts = ['1,00', '12,34,567', '(250', '250)', '100.00xyz'];
+    for (var index = 0; index < invalidAmounts.length; index++) {
+      final file = File('${Directory.systemTemp.path}/audit_bad_amount_$index.txt');
+      await file.writeAsString('''
+assets: 150
+liabilities: 50
+equity: 100
+revenue: ${invalidAmounts[index]}
+expenses: 100
+netIncome: 100
+openingCash: 20
+netCashMovement: 5
+closingCash: 25
+openingEquity: 80
+equityMovements: 20
+closingEquity: 100
+''');
+      final report = await DocumentAuditService().auditFile(file.path, 'bad_amount.txt');
+      expect(report.checkedRows, 0, reason: 'must reject ${invalidAmounts[index]}');
+      expect(report.findings, isEmpty);
+      expect(report.messages.any((message) => message.contains('ไม่พบจำนวนเงิน')), isTrue);
+      if (await file.exists()) await file.delete();
+    }
+  });
+
   test('returns a failure report for a corrupt PDF instead of crashing', () async {
     final file = File('${Directory.systemTemp.path}/audit_service_corrupt.pdf');
     await file.writeAsBytes([0, 1, 2, 3, 4, 5]);
