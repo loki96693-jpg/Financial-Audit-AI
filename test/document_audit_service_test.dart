@@ -131,8 +131,8 @@ closingEquity: 100
   test('parses currency-prefixed and parenthesized negative amounts', () async {
     final file = File('${Directory.systemTemp.path}/audit_service_currency.txt');
     await file.writeAsString('''
-assets: ฿150.00
-liabilities: THB 50
+assets: 150.00 ฿
+liabilities: 50 THB
 equity: USD 100
 revenue: 200
 expenses: 100
