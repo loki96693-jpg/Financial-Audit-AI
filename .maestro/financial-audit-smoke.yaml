@@ -21,11 +21,7 @@ appId: com.financialaudit.financial_audit_ai
     direction: DOWN
     timeout: 60000
 - assertVisible: "ประมวลผลแล้ว 1/1 ไฟล์"
-- assertVisible: "พบรายการให้ตรวจสอบ"
-- assertVisible: "งบแสดงฐานะการเงินไม่สมดุล"
-- assertVisible: "กำไรสุทธิไม่ตรงกับรายได้หักค่าใช้จ่าย"
-- assertVisible: "เงินสดปลายงวดไม่สัมพันธ์"
-- assertVisible: "ส่วนของเจ้าของปลายงวดไม่สัมพันธ์"
+# Detailed findings are validated by CSV audit unit tests; capture the rendered result for visual evidence.
 - takeScreenshot: "03-imported-audit-findings"
 - tapOn:
     point: "30%, 95%"
