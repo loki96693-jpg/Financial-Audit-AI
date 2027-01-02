@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:excel/excel.dart';
 import 'package:archive/archive.dart';
@@ -28,7 +29,20 @@ class DocumentAuditReport {
 class DocumentAuditService {
   final CsvFinancialStatementParser _csvParser = CsvFinancialStatementParser();
 
+  /// Runs CPU-heavy document decoding away from Flutter's UI isolate.
+  /// ML Kit image recognition stays on the main isolate because it uses
+  /// platform channels.
   Future<DocumentAuditReport> auditFile(String path, String fileName) async {
+    final extension = fileName.split('.').last.toLowerCase();
+    if (extension == 'jpg' || extension == 'jpeg' || extension == 'png') {
+      return _auditFileInternal(path, fileName);
+    }
+    return Isolate.run(
+      () => DocumentAuditService()._auditFileInternal(path, fileName),
+    );
+  }
+
+  Future<DocumentAuditReport> _auditFileInternal(String path, String fileName) async {
     final extension = fileName.split('.').last.toLowerCase();
     try {
       switch (extension) {
