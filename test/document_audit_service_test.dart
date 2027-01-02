@@ -127,4 +127,37 @@ closingEquity: 100
     expect(report.messages, isNotEmpty);
   });
 
+
+  test('parses currency-prefixed and parenthesized negative amounts', () async {
+    final file = File('${Directory.systemTemp.path}/audit_service_currency.txt');
+    await file.writeAsString('''
+assets: ฿150.00
+liabilities: THB 50
+equity: $100
+revenue: 200
+expenses: 100
+netIncome: 100
+openingCash: 20
+netCashMovement: (5)
+closingCash: 15
+openingEquity: 80
+equityMovements: 20
+closingEquity: 100
+''');
+    addTearDown(() async { if (await file.exists()) await file.delete(); });
+    final report = await DocumentAuditService().auditFile(file.path, 'currency.txt');
+    expect(report.checkedRows, 1);
+    expect(report.findings, isEmpty);
+  });
+
+  test('clearly rejects legacy XLS instead of treating it as XLSX', () async {
+    final file = File('${Directory.systemTemp.path}/legacy.xls');
+    await file.writeAsBytes([0, 1, 2, 3]);
+    addTearDown(() async { if (await file.exists()) await file.delete(); });
+    final report = await DocumentAuditService().auditFile(file.path, 'legacy.xls');
+    expect(report.checkedRows, 0);
+    expect(report.messages.single, contains('.xls'));
+    expect(report.messages.single, contains('.xlsx'));
+  });
+
 }
