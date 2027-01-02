@@ -445,7 +445,7 @@ class _DocumentsPageState extends State<_DocumentsPage> {
                 if (line.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: SelectableText(line),
+                    child: Text(line, semanticsLabel: line),
                   ),
             ],
           ),
