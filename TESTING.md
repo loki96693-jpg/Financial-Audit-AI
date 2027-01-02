@@ -5,7 +5,7 @@
 The feature branch runs these checks in GitHub Actions:
 
 1. `flutter analyze --no-fatal-infos` — static analysis and lint checks.
-2. `flutter test` — parser, audit-engine, document extraction, and widget regression tests.
+2. `flutter test` — parser, audit-engine, document extraction, widget regression, and a 10,000-row CSV stress benchmark. The benchmark logs elapsed time without a hardware-dependent pass/fail threshold.
 3. Android Emulator integration test — verifies the Flutter app launches and renders the dashboard on API 34.
 4. Maestro CLI 2.14.0 smoke flow — installs and launches the debug APK, navigates to Documents, Audit, and Reports, and asserts the expected screen labels.
 5. Security workflows — dependency and repository filesystem checks.
@@ -13,7 +13,7 @@ The feature branch runs these checks in GitHub Actions:
 
 ## Performance profiling
 
-Use Flutter DevTools and Android Studio Profiler against a profile build; debug-mode timings are not representative.
+CPU-heavy CSV, XLSX, PDF, DOCX, JSON, XML, and TXT decoding is dispatched to a worker isolate to avoid blocking Flutter's UI isolate. Image OCR remains on the main isolate because ML Kit uses platform channels. Use Flutter DevTools and Android Studio Profiler against a profile build; debug-mode timings are not representative.
 
 1. Build and install a profile APK: `flutter build apk --profile`.
 2. Run the app on a physical Android device and connect Flutter DevTools.
