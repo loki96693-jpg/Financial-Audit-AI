@@ -117,16 +117,23 @@ class CsvFinancialStatementParser {
       .replaceAll(RegExp(r'\s+'), ' ');
 
   double? _parseAmount(String value) {
-    var cleaned = value.replaceAll(',', '').replaceAll(' ', '');
+    var cleaned = value.trim().replaceAll(',', '').replaceAll(RegExp(r'\s+'), '');
+    // Strip currency markers before checking accounting parentheses, so both
+    // "USD (250)" and "$(250)" are handled consistently.
+    cleaned = cleaned.replaceFirst(RegExp(r'^(?:฿|THB|USD|\$)', caseSensitive: false), '');
+    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\$)$', caseSensitive: false), '');
     var negative = false;
     if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
       negative = true;
       cleaned = cleaned.substring(1, cleaned.length - 1);
     }
-    if (cleaned.startsWith('฿')) cleaned = cleaned.substring(1);
-    if (cleaned.endsWith('฿')) cleaned = cleaned.substring(0, cleaned.length - 1);
+    if (cleaned.startsWith('-')) {
+      negative = !negative;
+      cleaned = cleaned.substring(1);
+    }
+    if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(cleaned)) return null;
     final amount = double.tryParse(cleaned);
-    if (amount == null) return null;
+    if (amount == null || !amount.isFinite) return null;
     return negative ? -amount.abs() : amount;
   }
 
