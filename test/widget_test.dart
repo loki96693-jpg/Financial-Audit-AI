@@ -11,7 +11,7 @@ void main() {
 
     await tester.pumpWidget(const FinancialAuditApp());
     await tester.pumpAndSettle();
-    expect(find.text('Financial Audit AI 2.7'), findsOneWidget);
+    expect(find.text('Financial Audit AI 2.8.1'), findsOneWidget);
     expect(find.text('ศูนย์ควบคุมการตรวจสอบ'), findsOneWidget);
     expect(find.text('เริ่มตรวจสอบชุดงบการเงิน'), findsOneWidget);
     expect(tester.takeException(), isNull);

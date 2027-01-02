@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:excel/excel.dart';
 import 'package:archive/archive.dart';
@@ -28,7 +29,20 @@ class DocumentAuditReport {
 class DocumentAuditService {
   final CsvFinancialStatementParser _csvParser = CsvFinancialStatementParser();
 
+  /// Runs CPU-heavy document decoding away from Flutter's UI isolate.
+  /// ML Kit image recognition stays on the main isolate because it uses
+  /// platform channels.
   Future<DocumentAuditReport> auditFile(String path, String fileName) async {
+    final extension = fileName.split('.').last.toLowerCase();
+    if (extension == 'jpg' || extension == 'jpeg' || extension == 'png') {
+      return _auditFileInternal(path, fileName);
+    }
+    return Isolate.run(
+      () => DocumentAuditService()._auditFileInternal(path, fileName),
+    );
+  }
+
+  Future<DocumentAuditReport> _auditFileInternal(String path, String fileName) async {
     final extension = fileName.split('.').last.toLowerCase();
     try {
       switch (extension) {
@@ -251,7 +265,14 @@ class DocumentAuditService {
       'equityMovements': ['equity movements', 'changes in equity', 'รายการเคลื่อนไหวสุทธิ'],
       'closingEquity': ['closing equity', 'equity at end', 'ส่วนของเจ้าของปลายงวด'],
     };
-    final amountPattern = RegExp(r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?(\(?-?\d[\d,]*(?:\.\d+)?\)?)(?:\s*(?:฿|THB|USD|\$))?', caseSensitive: false);
+    // Require a complete amount token: reject trailing garbage, malformed thousands separators,
+    // and unbalanced accounting parentheses instead of silently truncating a value.
+    final amountPattern = RegExp(
+      r'^\s*[:=]?\s*(?:(?:฿|THB|USD|\$)\s*)?'
+      r'(\(\s*\d+(?:,\d{3})*(?:\.\d+)?\s*\)|-?\d+(?:,\d{3})*(?:\.\d+)?)'
+      r'(?:\s*(?:฿|THB|USD|\$))?\s*$',
+      caseSensitive: false,
+    );
     for (final line in const LineSplitter().convert(text)) {
       final separator = line.indexOf(RegExp(r'[:=]'));
       final rawLabel = separator >= 0 ? line.substring(0, separator) : line;

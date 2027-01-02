@@ -81,7 +81,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.7-no-login-android-apk
+          name: Financial-Audit-AI-2.8.1-no-login-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
@@ -91,7 +91,7 @@ jobs:
       - name: Upload Android profile APK
         uses: actions/upload-artifact@v4
         with:
-          name: Financial-Audit-AI-2.7-profile-android-apk
+          name: Financial-Audit-AI-2.8.1-profile-android-apk
           path: build/app/outputs/flutter-apk/app-profile.apk
           retention-days: 14
 
@@ -168,4 +168,18 @@ jobs:
             flutter test integration_test/app_test.dart
             flutter build apk --debug
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            mkdir -p artifacts/emulator-screen
+            adb push test/fixtures/financial_statement_test.csv /sdcard/Download/Financial-Audit-AI-test.csv
+            adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Financial-Audit-AI-test.csv
             maestro test .maestro/financial-audit-smoke.yaml
+            adb exec-out screencap -p > artifacts/emulator-screen/final-report-screen.png
+      - name: Upload Android emulator screen evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Financial-Audit-AI-2.8.1-emulator-screen-evidence
+          path: |
+            artifacts/emulator-screen/
+            ~/.maestro/tests/
+          if-no-files-found: warn
+          retention-days: 14

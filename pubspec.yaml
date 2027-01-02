@@ -1,7 +1,7 @@
 name: financial_audit_ai
-description: Financial Audit AI 2.7 - Android application with in-app update installer.
+description: Financial Audit AI 2.8.1 - Android application with in-app update installer.
 publish_to: "none"
-version: 2.7.0+8
+version: 2.8.1+9
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

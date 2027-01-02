@@ -28,6 +28,7 @@ class CsvStatementParseResult {
 }
 
 class CsvFinancialStatementParser {
+  static const Set<String> _metadataHeaders = {'period', 'date', 'year', 'quarter', 'งวดบัญชี', 'รอบระยะเวลา'};
   static const Map<String, List<String>> _aliases = {
     'assets': ['assets', 'total assets', 'สินทรัพย์รวม', 'รวมสินทรัพย์'],
     'liabilities': ['liabilities', 'total liabilities', 'หนี้สินรวม', 'รวมหนี้สิน'],
@@ -65,7 +66,9 @@ class CsvFinancialStatementParser {
         }
       }
       if (key == null) {
-        if (headers[index].isNotEmpty) unmapped.add(headers[index]);
+        if (headers[index].isNotEmpty && !_metadataHeaders.contains(normalized)) {
+          unmapped.add(headers[index]);
+        }
       } else if (mapped.values.contains(key)) {
         throw CsvStatementParseException('พบหัวคอลัมน์ซ้ำสำหรับรายการ $key');
       } else {

@@ -160,4 +160,86 @@ closingEquity: 100
     expect(report.messages.single, contains('.xlsx'));
   });
 
+
+  test('rejects malformed labeled amounts instead of truncating them', () async {
+    final file = File('${Directory.systemTemp.path}/audit_service_malformed_amount.txt');
+    await file.writeAsString('''
+assets: 150
+liabilities: 50
+equity: 100
+revenue: 100abc
+expenses: 100
+netIncome: 100
+openingCash: 20
+netCashMovement: 5
+closingCash: 25
+openingEquity: 80
+equityMovements: 20
+closingEquity: 100
+''');
+    addTearDown(() async { if (await file.exists()) await file.delete(); });
+    final report = await DocumentAuditService().auditFile(file.path, 'malformed.txt');
+    expect(report.checkedRows, 0);
+    expect(report.findings, isEmpty);
+    expect(report.messages.any((message) => message.contains('ไม่พบจำนวนเงิน')), isTrue);
+  });
+
+
+  test('rejects malformed separators and unbalanced accounting negatives', () async {
+    const invalidAmounts = ['1,00', '12,34,567', '(250', '250)', '100.00xyz'];
+    for (var index = 0; index < invalidAmounts.length; index++) {
+      final file = File('${Directory.systemTemp.path}/audit_bad_amount_$index.txt');
+      await file.writeAsString('''
+assets: 150
+liabilities: 50
+equity: 100
+revenue: ${invalidAmounts[index]}
+expenses: 100
+netIncome: 100
+openingCash: 20
+netCashMovement: 5
+closingCash: 25
+openingEquity: 80
+equityMovements: 20
+closingEquity: 100
+''');
+      final report = await DocumentAuditService().auditFile(file.path, 'bad_amount.txt');
+      expect(report.checkedRows, 0, reason: 'must reject ${invalidAmounts[index]}');
+      expect(report.findings, isEmpty);
+      expect(report.messages.any((message) => message.contains('ไม่พบจำนวนเงิน')), isTrue);
+      if (await file.exists()) await file.delete();
+    }
+  });
+
+  test('returns a failure report for a corrupt PDF instead of crashing', () async {
+    final file = File('${Directory.systemTemp.path}/audit_service_corrupt.pdf');
+    await file.writeAsBytes([0, 1, 2, 3, 4, 5]);
+    addTearDown(() async { if (await file.exists()) await file.delete(); });
+    final report = await DocumentAuditService().auditFile(file.path, 'corrupt.pdf');
+    expect(report.checkedRows, 0);
+    expect(report.findings, isEmpty);
+    expect(report.messages, isNotEmpty);
+  });
+
+  test('returns a failure report when the selected file no longer exists', () async {
+    final path = '${Directory.systemTemp.path}/audit_missing_${DateTime.now().microsecondsSinceEpoch}.csv';
+    final report = await DocumentAuditService().auditFile(path, 'missing.csv');
+    expect(report.checkedRows, 0);
+    expect(report.findings, isEmpty);
+    expect(report.messages, isNotEmpty);
+  });
+
+
+  test('imports a realistic financial statement fixture and detects four reconciliation exceptions', () async {
+    final file = File('test/fixtures/financial_statement_test.csv');
+    expect(await file.exists(), isTrue);
+    final report = await DocumentAuditService().auditFile(file.path, 'financial_statement_test.csv');
+    expect(report.format, 'CSV');
+    expect(report.checkedRows, 1);
+    expect(report.findings, hasLength(4));
+    expect(report.findings.any((item) => item.contains('งบแสดงฐานะการเงินไม่สมดุล')), isTrue);
+    expect(report.findings.any((item) => item.contains('กำไรสุทธิไม่ตรงกับรายได้หักค่าใช้จ่าย')), isTrue);
+    expect(report.findings.any((item) => item.contains('เงินสดปลายงวดไม่สัมพันธ์')), isTrue);
+    expect(report.findings.any((item) => item.contains('ส่วนของเจ้าของปลายงวดไม่สัมพันธ์')), isTrue);
+  });
 }

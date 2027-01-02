@@ -21,7 +21,7 @@ class FinancialAuditApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const navy = Color(0xFF10243A);
     return MaterialApp(
-      title: 'Financial Audit AI 2.7',
+      title: 'Financial Audit AI 2.8.1',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -64,7 +64,7 @@ class _AuditHomePageState extends State<AuditHomePage> {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Financial Audit AI 2.7',
+              'Financial Audit AI 2.8.1',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700),
@@ -300,7 +300,18 @@ class _DocumentsPageState extends State<_DocumentsPage> {
         reports.add(DocumentAuditReport(fileName: file.name, format: 'unknown',
           checkedRows: 0, findings: const [], messages: const ['ไม่สามารถเข้าถึงไฟล์บนอุปกรณ์ได้']));
       } else {
-        reports.add(await service.auditFile(path, file.name));
+        try {
+          reports.add(await service.auditFile(path, file.name));
+        } catch (error) {
+          // Keep the batch alive if one decoder/isolate fails unexpectedly.
+          reports.add(DocumentAuditReport(
+            fileName: file.name,
+            format: file.name.split('.').last.toUpperCase(),
+            checkedRows: 0,
+            findings: const [],
+            messages: ['ประมวลผลไฟล์ไม่สำเร็จ: $error'],
+          ));
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -427,7 +438,21 @@ class _DocumentsPageState extends State<_DocumentsPage> {
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: SelectableText(_automaticSummary!),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final line in _automaticSummary!.split('\n'))
+                if (line.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Text(line, semanticsLabel: line),
+                    ),
+                  ),
+            ],
+          ),
         ),
       ),
     ],
