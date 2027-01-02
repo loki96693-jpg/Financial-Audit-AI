@@ -56,7 +56,7 @@ void main() {
   test('parses currency codes and symbols with accounting negatives', () {
     final result = parser.parse(
       'Revenue,Expenses,Net Income,Assets\\n'
-      'THB 1,500,USD (250),$(100),฿2,000',
+      '"THB 1,500","USD (250)","$(100)","฿2,000"',
     );
     expect(result.rows.single.values['revenue'], 1500);
     expect(result.rows.single.values['expenses'], -250);
