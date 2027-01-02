@@ -229,4 +229,17 @@ closingEquity: 100
     expect(report.messages, isNotEmpty);
   });
 
+
+  test('imports a realistic financial statement fixture and detects four reconciliation exceptions', () async {
+    final file = File('test/fixtures/financial_statement_test.csv');
+    expect(await file.exists(), isTrue);
+    final report = await DocumentAuditService().auditFile(file.path, 'financial_statement_test.csv');
+    expect(report.format, 'CSV');
+    expect(report.checkedRows, 1);
+    expect(report.findings, hasLength(4));
+    expect(report.findings.any((item) => item.contains('งบแสดงฐานะการเงินไม่สมดุล')), isTrue);
+    expect(report.findings.any((item) => item.contains('กำไรสุทธิไม่ตรงกับรายได้หักค่าใช้จ่าย')), isTrue);
+    expect(report.findings.any((item) => item.contains('เงินสดปลายงวดไม่สัมพันธ์')), isTrue);
+    expect(report.findings.any((item) => item.contains('ส่วนของเจ้าของปลายงวดไม่สัมพันธ์')), isTrue);
+  });
 }
