@@ -133,7 +133,7 @@ closingEquity: 100
     await file.writeAsString('''
 assets: ฿150.00
 liabilities: THB 50
-equity: $100
+equity: USD 100
 revenue: 200
 expenses: 100
 netIncome: 100
