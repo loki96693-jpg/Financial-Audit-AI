@@ -3,17 +3,20 @@ appId: com.financialaudit.financial_audit_ai
 - launchApp:
     clearState: true
 - assertVisible: "ศูนย์ควบคุมการตรวจสอบ"
-# Bottom NavigationBar text labels are not consistently exposed by Android accessibility.
-# Tap the center destination (Documents) by screen-relative coordinates, then verify its content.
+- takeScreenshot: "01-dashboard"
+# Open Documents using a real screen-coordinate tap.
 - tapOn:
     point: "50%, 95%"
 - assertVisible: "คลังเอกสาร"
 - assertVisible: "เลือกไฟล์เอกสาร"
-# Audit is the second of five bottom navigation destinations.
+- takeScreenshot: "02-document-vault"
+# Open Audit using a real screen-coordinate tap.
 - tapOn:
     point: "30%, 95%"
 - assertVisible: "ตรวจสอบงบการเงิน"
-# Reports is the fourth destination.
+- takeScreenshot: "03-audit-screen"
+# Open Reports using a real screen-coordinate tap.
 - tapOn:
     point: "70%, 95%"
 - assertVisible: "รายงานผลการตรวจสอบ"
+- takeScreenshot: "04-report-screen"
