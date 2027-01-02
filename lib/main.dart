@@ -445,7 +445,11 @@ class _DocumentsPageState extends State<_DocumentsPage> {
                 if (line.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(line, semanticsLabel: line),
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Text(line, semanticsLabel: line),
+                    ),
                   ),
             ],
           ),
