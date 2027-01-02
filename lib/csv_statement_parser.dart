@@ -123,10 +123,18 @@ class CsvFinancialStatementParser {
       negative = true;
       cleaned = cleaned.substring(1, cleaned.length - 1);
     }
-    // Currency markers are accepted only at the edges; arbitrary text is
-    // rejected so descriptions cannot silently become numeric values.
+    // Currency markers are accepted only at the edges; arbitrary text is rejected.
     cleaned = cleaned.replaceFirst(RegExp(r'^(?:฿|THB|USD|\$)', caseSensitive: false), '');
-    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\$)
+    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\$)$', caseSensitive: false), '');
+    if (cleaned.startsWith('-')) {
+      negative = !negative;
+      cleaned = cleaned.substring(1);
+    }
+    if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(cleaned)) return null;
+    final amount = double.tryParse(cleaned);
+    if (amount == null || !amount.isFinite) return null;
+    return negative ? -amount.abs() : amount;
+  }
 
   List<List<String>> _decode(String source) {
     final rows = <List<String>>[];
