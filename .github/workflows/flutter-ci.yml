@@ -85,6 +85,16 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
+      - name: Build Android profile APK for performance profiling
+        run: flutter build apk --profile
+
+      - name: Upload Android profile APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Financial-Audit-AI-2.7-profile-android-apk
+          path: build/app/outputs/flutter-apk/app-profile.apk
+          retention-days: 14
+
 
   android-integration:
     runs-on: ubuntu-latest
