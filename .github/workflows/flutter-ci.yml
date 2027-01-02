@@ -168,4 +168,16 @@ jobs:
             flutter test integration_test/app_test.dart
             flutter build apk --debug
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            mkdir -p artifacts/emulator-screen
             maestro test .maestro/financial-audit-smoke.yaml
+            adb exec-out screencap -p > artifacts/emulator-screen/final-report-screen.png
+      - name: Upload Android emulator screen evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Financial-Audit-AI-2.8.1-emulator-screen-evidence
+          path: |
+            artifacts/emulator-screen/
+            ~/.maestro/tests/
+          if-no-files-found: warn
+          retention-days: 14
