@@ -117,7 +117,7 @@ class CsvFinancialStatementParser {
       .replaceAll(RegExp(r'\s+'), ' ');
 
   double? _parseAmount(String value) {
-    var cleaned = value.trim().replaceAll(',', '').replaceAll(RegExp(r'\\s+'), '');
+    var cleaned = value.trim().replaceAll(',', '').replaceAll(RegExp(r'\s+'), '');
     var negative = false;
     if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
       negative = true;
@@ -125,8 +125,8 @@ class CsvFinancialStatementParser {
     }
     // Currency markers are accepted only at the edges; arbitrary text is
     // rejected so descriptions cannot silently become numeric values.
-    cleaned = cleaned.replaceFirst(RegExp(r'^(?:฿|THB|USD|\\$)', caseSensitive: false), '');
-    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\\$)
+    cleaned = cleaned.replaceFirst(RegExp(r'^(?:฿|THB|USD|\$)', caseSensitive: false), '');
+    cleaned = cleaned.replaceFirst(RegExp(r'(?:฿|THB|USD|\$)
 
   List<List<String>> _decode(String source) {
     final rows = <List<String>>[];
@@ -170,7 +170,7 @@ class CsvFinancialStatementParser {
       negative = !negative;
       cleaned = cleaned.substring(1);
     }
-    if (!RegExp(r'^\\d+(?:\\.\\d+)?
+    if (!RegExp(r'^\d+(?:\.\d+)?
 
   List<List<String>> _decode(String source) {
     final rows = <List<String>>[];
